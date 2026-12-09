@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Follow-up Copilot</title>
+<meta name="claude:search" content="An interactive desktop prototype of a commitment-first sales follow-up workspace for enterprise account executives and sales managers. Users go through onboarding with simulated integrations, review AI-extracted commitments, manage tasks, draft follow-up emails and ask an AI copilot about customer promises. Clean navy, blue and lime B2B SaaS interface, similar to a CRM or task manager.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, precise enterprise tool; the AI speaks briefly and always cites.
+   IDEA: a promise ledger: every customer promise is a line with an owner, a date and evidence.
+   PICTURE: the working product itself: lists, drawers, the review queue.
+   COLOUR and TYPE: project palette, navy/blue with lime only for AI marks; Manrope headings, Inter body.
+   LAYOUT: 240px sidebar, 64px top bar, compact lists, right-side drawers. */
+:root{color-scheme:light;--bg:#F7F8FC;--navy:#172554;--blue:#4568DC;--blueh:#3653c4;--lime:#C8F169;--pale:#EAF0FF;--w:#fff;--line:#E5E7EB;--mut:#667085;--ok:#15803D;--okb:#DCFCE7;--warn:#B45309;--warnb:#FEF3C7;--crit:#B91C1C;--critb:#FEE2E2;--sh:0 1px 2px rgba(23,37,84,.06),0 1px 3px rgba(23,37,84,.04);--sh2:0 12px 32px rgba(23,37,84,.16)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--navy);font:14px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:Manrope,Inter,sans-serif;margin:0;letter-spacing:-.01em}
+h1{font-size:28px;font-weight:700;line-height:1.15}h2{font-size:19px;font-weight:700}h3{font-size:15px;font-weight:600;font-family:Inter,sans-serif}
+p{margin:0}a{color:var(--blue)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+.mut{color:var(--mut)}.sm{font-size:12.5px}.b{font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh;transition:grid-template-columns .2s}
+.app.col{grid-template-columns:72px 1fr}
+.side{background:var(--navy);color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:16px 12px;gap:4px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;font:800 14px/1.2 Manrope,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.mark{width:32px;height:32px;border-radius:9px;background:var(--lime);color:var(--navy);display:grid;place-items:center;flex:none}
+.nav{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:0 12px;height:40px;border-radius:8px;border:0;background:none;color:#C7D2FE;cursor:pointer;width:100%;text-align:left;white-space:nowrap;font-weight:500}
+.nav:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav.on{background:rgba(255,255,255,.12);color:#fff}
+.nav.on svg{color:var(--lime)}
+.nav svg{flex:none}
+.nav .ct{margin-left:auto;background:rgba(255,255,255,.14);border-radius:10px;padding:0 7px;font-size:12px}
+.col .nav span,.col .brand span,.col .nav .ct,.col .sideh{display:none}
+.col .nav{justify-content:center;padding:0}
+.sideh{font-size:11.5px;color:#9AA8D6;padding:14px 12px 4px}
+.side .grow{flex:1}
+.top{height:64px;background:var(--w);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:0 24px;position:sticky;top:0;z-index:20}
+.srch{position:relative;flex:1;max-width:440px}
+.srch input{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 44px 0 38px;background:var(--bg)}
+.srch>svg{position:absolute;left:12px;top:12px;color:var(--mut)}
+.kbd{position:absolute;right:10px;top:10px;font-size:11.5px;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--mut);background:#fff}
+.sres{position:absolute;top:46px;left:0;right:0;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh2);padding:6px;max-height:420px;overflow:auto}
+.sres h4{margin:8px 10px 4px;font-size:11.5px;color:var(--mut);font-weight:600}
+.sres button{display:flex;gap:10px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:7px;cursor:pointer}
+.sres button:hover,.sres button:focus{background:var(--pale)}
+.btn{height:40px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:8px;font-weight:500;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn.p{background:var(--blue);border-color:var(--blue);color:#fff}.btn.p:hover{background:var(--blueh)}
+.btn.s{height:32px;padding:0 10px;font-size:13px}
+.btn.g{border-color:transparent;background:none}.btn.g:hover{background:var(--pale)}
+.btn.d{color:var(--crit)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.ib{width:40px;height:40px;border-radius:8px;border:1px solid transparent;background:none;display:grid;place-items:center;cursor:pointer;position:relative;color:var(--navy);flex:none}
+.ib:hover{background:var(--bg)}
+.ib .dot{position:absolute;top:5px;right:4px;min-width:17px;height:17px;border-radius:9px;background:var(--crit);color:#fff;font-size:11px;display:grid;place-items:center;padding:0 4px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--pale);color:var(--blue);display:grid;place-items:center;font-weight:600;font-size:12px;flex:none}
+.av.s{width:24px;height:24px;font-size:10.5px}
+.main{padding:28px 32px 64px;max-width:1240px;width:100%}
+.ph{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+.ph p{margin-top:6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--sh)}
+.pad{padding:20px 24px}
+.secth{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 10px}
+.secth h3{display:flex;align-items:center;gap:8px}
+.bdg{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:11px;font-size:12px;font-weight:500;white-space:nowrap;background:var(--bg);color:var(--mut);border:1px solid var(--line)}
+.bdg.ok{background:var(--okb);color:var(--ok);border-color:transparent}
+.bdg.wa{background:var(--warnb);color:var(--warn);border-color:transparent}
+.bdg.cr{background:var(--critb);color:var(--crit);border-color:transparent}
+.bdg.in{background:var(--pale);color:var(--blue);border-color:transparent}
+.bdg.ai{background:var(--lime);color:var(--navy);border-color:transparent}
+.bdg.nv{background:var(--navy);color:#fff;border-color:transparent}
+.row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 20px;border-top:1px solid var(--line);cursor:pointer}
+.row:hover{background:#FAFBFE}
+.row:hover .hov{opacity:1}
+.hov{opacity:0;transition:opacity .15s;display:flex;gap:4px}
+.row:focus-within .hov{opacity:1}
+.rt{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:12.5px;margin-top:2px}
+.row .rm{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}.row .rm>span{flex:none}.row .rm>span.par{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
+.rr{flex-wrap:wrap}.btn[style*="height:auto"]{white-space:normal}
+.rr{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.chk{width:20px;height:20px;border-radius:6px;border:1.5px solid #B8C0D0;background:#fff;display:grid;place-items:center;cursor:pointer;padding:0;color:#fff}
+.chk:hover{border-color:var(--blue)}
+.chk.on{background:var(--ok);border-color:var(--ok);animation:pop .25s}
+@keyframes pop{50%{transform:scale(1.2)}}
+.done .rt{text-decoration:line-through;color:var(--mut)}
+.src{display:inline-flex;align-items:center;gap:4px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tab{border:0;background:none;padding:10px 14px;cursor:pointer;font-weight:500;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.on{color:var(--navy);border-color:var(--blue)}
+.tab .bdg{margin-left:6px;height:20px}
+.sel,.inp{height:36px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:#fff}
+.inp:focus,.sel:focus,textarea:focus{border-color:var(--blue);outline:2px solid var(--pale)}
+textarea{border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;resize:vertical;background:#fff}
+.grid2{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:20px}
+.empty{padding:28px 20px;text-align:center;color:var(--mut)}
+.empty svg{color:var(--ok);margin-bottom:6px}
+.ai{border-left:0;position:relative}
+.aimark{width:22px;height:22px;border-radius:6px;background:var(--lime);color:var(--navy);display:inline-grid;place-items:center;flex:none}
+.brief{background:var(--navy);color:#fff;border-radius:12px;padding:22px 24px;display:grid;gap:12px}
+.brief .bl{display:flex;gap:10px;align-items:flex-start;text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;color:#fff;cursor:pointer;width:100%}
+.brief .bl:hover{background:rgba(255,255,255,.12)}
+.brief .bl b{color:var(--lime);font-weight:600}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100vw);background:#fff;box-shadow:var(--sh2);z-index:60;transform:translateX(100%);transition:transform .22s ease;display:flex;flex-direction:column}
+.drawer{visibility:hidden}.drawer.on{transform:none;visibility:visible}
+.dh{padding:18px 24px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.db{padding:20px 24px;overflow:auto;flex:1;display:grid;gap:18px;align-content:start}
+.df{padding:14px 24px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:10px 12px;align-items:center}
+.kv>span:nth-child(odd){color:var(--mut);font-size:13px}
+.lbl{font-size:12px;color:var(--mut);font-weight:600;margin-bottom:6px;display:block}
+.quote{background:var(--pale);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.quote mark{background:var(--lime);color:var(--navy);padding:0 2px;border-radius:3px}
+.hist{display:grid;gap:8px;font-size:13px}
+.hist div{display:flex;gap:8px}.hist div::before{content:"";width:7px;height:7px;border-radius:50%;background:#B8C0D0;margin-top:7px;flex:none}
+.scrim{position:fixed;inset:0;background:rgba(23,37,84,.32);z-index:55;display:none}
+.scrim.on{display:block}
+.modal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(23,37,84,.36)}
+.mbox{background:#fff;border-radius:12px;box-shadow:var(--sh2);width:min(640px,100%);max-height:90vh;overflow:auto}
+.mh{padding:20px 24px 6px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.mb{padding:12px 24px 20px;display:grid;gap:14px}
+.mf{padding:14px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.toasts{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;display:grid;gap:8px}
+.toast{background:var(--navy);color:#fff;border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;box-shadow:var(--sh2);animation:up .2s}
+.toast button{background:none;border:0;color:var(--lime);font-weight:600;cursor:pointer;padding:4px 6px}
+@keyframes up{from{transform:translateY(8px);opacity:0}}
+.sim{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--warn);background:var(--warnb);border-radius:6px;padding:3px 8px;font-weight:500}
+.sk{background:linear-gradient(90deg,#EEF1F7,#F7F8FC,#EEF1F7);background-size:200% 100%;animation:sk 1.2s infinite;border-radius:6px;height:12px}
+@keyframes sk{to{background-position:-200% 0}}
+.tog{width:40px;height:24px;border-radius:12px;background:#CBD2E0;border:0;position:relative;cursor:pointer;flex:none;transition:background .15s}
+.tog::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tog.on{background:var(--blue)}.tog.on::after{left:19px}
+.setrow{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:14px 20px;border-top:1px solid var(--line)}
+.alert{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:10px;font-size:13.5px}
+.alert.cr{background:var(--critb);color:var(--crit)}.alert.wa{background:var(--warnb);color:var(--warn)}.alert.in{background:var(--pale);color:var(--blue)}
+.bar{height:8px;border-radius:4px;background:var(--bg);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.pill{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut)}
+@media(max-width:1000px){.grid2{grid-template-columns:1fr}.app{grid-template-columns:72px 1fr}.app .nav span,.app .brand span,.app .nav .ct,.app .sideh{display:none}.app .nav{justify-content:center;padding:0}.main{padding:20px 16px 64px}.top{padding:0 12px}.hidesm{display:none!important}}
+</style>
+
+<div class="app" id="app">
+  <nav class="side" id="side" aria-label="Main"></nav>
+  <div>
+    <header class="top">
+      <button class="ib" data-a="toggleSide" aria-label="Collapse sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="srch" role="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" placeholder="Search accounts, tasks, conversations" aria-label="Search" autocomplete="off">
+        <span class="kbd">/</span>
+        <div class="sres" id="sres" hidden></div>
+      </div>
+      <div style="flex:1"></div>
+      <button class="btn p" data-a="openQC"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg><span class="hidesm">Quick Capture</span><span class="kbd hidesm" style="position:static;background:rgba(255,255,255,.15);color:#fff;border-color:transparent">N</span></button>
+      <button class="ib" data-a="go" data-id="copilot" aria-label="Open AI Copilot" title="AI Copilot"><span class="aimark"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/></svg></span></button>
+      <button class="ib" data-a="go" data-id="notifications" aria-label="Notifications" id="bell"></button>
+      <button class="ib" data-a="profileMenu" aria-label="Profile and role" id="prof"></button>
+    </header>
+    <main class="main" id="main" tabindex="-1"></main>
+  </div>
+</div>
+<div class="scrim" id="scrim" data-a="closeDrawer"></div>
+<aside class="drawer" id="drawer" aria-label="Details" role="dialog"></aside>
+<div id="modal"></div>
+<div id="onb"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const T0=new Date();T0.setHours(0,0,0,0);
+const D=n=>new Date(T0.getTime()+n*864e5);
+const wd=n=>D(n).toLocaleDateString('en-GB',{weekday:'long'});
+const fd=n=>n==null?'No date':n===0?'Today':n===1?'Tomorrow':n===-1?'Yesterday':D(n).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const ago=n=>n===0?'Today':n===-1?'Yesterday':(-n)+' days ago';
+const P={
+ home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+ tasks:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>',
+ acc:'<path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+ int:'<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>',
+ spark:'<path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/>',
+ team:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/>',
+ bell:'<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 21h4"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+ check:'<path d="m5 12 5 5 9-10"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',
+ cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+ phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+ note:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+ meet:'<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+ crm:'<path d="M4 6h16v12H4z"/><path d="M4 10h16M9 10v8"/>',
+ hand:'<path d="M12 20v-6M8 20v-4M16 20v-8M20 20H4"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ alert:'<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/>',
+ send:'<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+ up:'<path d="M12 16V4M7 9l5-5 5 5M4 20h16"/>',
+ link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+ merge:'<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M6 8.5v7M8 7c4 0 6 2 7.5 4"/>',
+ edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+ arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+ refresh:'<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>',snooze:'<path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 9h4l-4 4h4"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',
+ shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'
+};
+const ic=(n,s=18,sw=1.8)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+const AI=(s=12)=>`<span class="aimark" style="width:${s+8}px;height:${s+8}px"><svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${P.spark}</svg></span>`;
+
+/* ---------- sample data (fictional) ---------- */
+const PPL={alex:{n:'Alex Morgan',r:'Enterprise Account Executive'},jordan:{n:'Jordan Patel',r:'Solutions Engineer'},riya:{n:'Riya Shah',r:'Sales Development Rep'},tom:{n:'Tom Becker',r:'Account Manager'},maya:{n:'Maya Chen',r:'Sales Manager'}};
+const ini=id=>(PPL[id]?.n||'?').split(' ').map(w=>w[0]).join('');
+const ACC=[
+ {id:'abc',n:'ABC Bank',ind:'Retail & commercial banking',owner:'alex',st:'Proposal',risk:'At risk',size:'12,400 employees',sum:'Evaluating a move of core banking workloads and security tooling to Nimbus Cloud. Strong sponsor in the CISO; procurement is cautious about contract terms and data residency.',next:'Send updated security proposal',
+  people:[{n:'Priya Raman',r:'Chief Information Security Officer',e:'priya.raman@abcbank.example',role:'Champion',t:'Replies fastest on weekday mornings'},{n:'Daniel Okafor',r:'Head of Infrastructure',e:'daniel.okafor@abcbank.example',role:'Technical decision maker',t:'Prefers short agendas sent ahead of calls'},{n:'Sarah Lin',r:'Procurement Lead',e:'sarah.lin@abcbank.example',role:'Approver',t:'Has not replied to the last email (6 days)'},{n:'Marcus Webb',r:'IT Security Architect',e:'marcus.webb@abcbank.example',role:'Evaluator',t:'Asked detailed questions about key management'}],
+  opps:[{n:'Cloud Infrastructure Modernisation',v:'$1.8M ARR',st:'Proposal',c:'Closes Q1 2027'},{n:'Managed Security Services',v:'$420K ARR',st:'Discovery',c:'Closes Q2 2027'}],
+  mem:[{k:'Requirement',t:'Customer data must stay in-region; they want a written summary of residency options.',s:'I2',v:true},{k:'Objection',t:'Concerned that data egress costs will rise at scale. Not yet answered.',s:'I2',v:true},{k:'Context',t:'Current on-prem vendor contract ends in Q2; they want a decision before then.',s:'I3',v:true},{k:'Process',t:'Procurement needs MSA redlines settled before signing off on pricing.',s:'I4',v:true},{k:'Preference',t:'Priya prefers concise emails with attachments rather than links.',s:'I1',v:false}]},
+ {id:'meridian',n:'Meridian Trust Bank',ind:'Private banking',owner:'alex',st:'Expansion',risk:'On track',size:'3,100 employees',sum:'Existing customer running analytics on Nimbus. Exploring migration of their payments platform.',next:'Send migration timeline draft',people:[{n:'Omar Haddad',r:'CTO',e:'omar.haddad@meridian.example',role:'Sponsor',t:'Replied to security questionnaire today'}],opps:[{n:'Payments Platform Migration',v:'$640K ARR',st:'Solutioning',c:'Closes Q2 2027'}],mem:[{k:'Requirement',t:'Wants a phased migration with no downtime during month-end close.',s:'I5',v:true}]},
+ {id:'harbor',n:'Harbor Mutual',ind:'Building society',owner:'tom',st:'Customer',risk:'On track',size:'1,900 employees',sum:'Happy customer since 2024; potential banking reference.',next:'Prepare QBR deck',people:[{n:'Grace Liu',r:'Head of IT',e:'grace.liu@harbormutual.example',role:'Sponsor',t:''}],opps:[{n:'Renewal 2027',v:'$310K ARR',st:'Renewal',c:'Renews Mar 2027'}],mem:[]},
+ {id:'northgate',n:'Northgate Credit Union',ind:'Credit union',owner:'riya',st:'Pilot',risk:'Stalled',size:'850 employees',sum:'Six-week pilot of managed backups finished; waiting on their feedback.',next:'Share pilot results summary',people:[{n:'Leah Park',r:'IT Director',e:'leah.park@northgatecu.example',role:'Evaluator',t:'No reply in 9 days'}],opps:[{n:'Managed Backup',v:'$95K ARR',st:'Pilot',c:'Closes Q1 2027'}],mem:[]},
+ {id:'northgate-ins',n:'Northgate Insurance',ind:'Insurance',owner:'tom',st:'Prospect',risk:'On track',size:'600 employees',sum:'Early-stage prospect.',next:'Discovery call',people:[],opps:[],mem:[]},
+ {id:'crestline',n:'Crestline Insurance',ind:'Insurance',owner:'alex',st:'Renewal',risk:'On track',size:'2,300 employees',sum:'Renewal due in February; new IT director started last month.',next:'Log renewal call notes',people:[{n:'Ben Ortiz',r:'IT Director',e:'ben.ortiz@crestline.example',role:'New stakeholder',t:''}],opps:[{n:'Renewal 2027',v:'$275K ARR',st:'Renewal',c:'Renews Feb 2027'}],mem:[]}
+];
+const acc=id=>ACC.find(a=>a.id===id);
+const INT=[
+ {id:'I1',ty:'email',acc:'abc',d:-3,t:'Re: Cloud security proposal & next steps',who:'Priya Raman → Alex Morgan',sum:'Priya asked for the updated cloud security proposal and a technical session with her team next week.',body:[['Priya Raman','Hi Alex, thanks for the revised pricing summary.'],['Priya Raman',`Please share the updated cloud security proposal by ${wd(0)}.`],['Priya Raman','We would also like to schedule a technical discussion with your team next week.'],['Priya Raman','Daniel will join from infrastructure. Attachments are easier for us than links. Best, Priya']],dec:[],obj:[],req:['Proposal as an attachment'],n:2},
+ {id:'I2',ty:'meeting',acc:'abc',d:-5,t:'Security & compliance review',who:'Priya Raman, Marcus Webb, Daniel Okafor, Alex Morgan, Jordan Patel · Teams · 45 min',sum:'Reviewed encryption, key management and residency. ABC Bank needs in-region data storage and raised egress cost concerns. Alex promised the SOC 2 report and a residency summary.',body:[['Priya Raman','Our board will not approve anything until we see the SOC 2 Type II report.'],['Alex Morgan',`I'll get you our SOC 2 Type II report and a summary of the data residency options by ${wd(-2)}.`],['Marcus Webb','Customer-managed keys are a must for us, held in our own HSM.'],['Jordan Patel','That is supported today; I can walk your team through the setup.'],['Daniel Okafor','My worry is egress. At our volumes the transfer costs could hurt.'],['Alex Morgan','Fair point. Someone on our side will model egress costs for your volumes.'],['Priya Raman','It would also help to speak with another bank that has made this move.'],['Alex Morgan','I can line up a banking reference customer for you.']],dec:['Customer-managed keys are in scope','Residency must be in-region'],obj:['Egress costs at scale (unresolved)'],req:['SOC 2 Type II report before board review','Customer-managed keys in own HSM','In-region data residency'],n:4},
+ {id:'I3',ty:'call',acc:'abc',d:-8,t:'Migration scope call',who:'Daniel Okafor, Alex Morgan · 22 min',sum:'Daniel confirmed the on-prem contract ends in Q2 and that 40 core workloads are in scope for phase one.',body:[['Daniel Okafor','Our current vendor contract runs out in Q2, so we need a decision before then.'],['Daniel Okafor','Phase one is about 40 workloads.']],dec:['Phase one: ~40 workloads'],obj:[],req:['Decision before Q2'],n:0},
+ {id:'I4',ty:'email',acc:'abc',d:-6,t:'MSA redlines – Nimbus Cloud',who:'Alex Morgan → Sarah Lin',sum:'Alex sent the MSA redlines for procurement review. No reply yet.',body:[['Alex Morgan','Hi Sarah, attached are our responses to your MSA redlines. Happy to walk through them on a call.']],dec:[],obj:[],req:[],n:0,waiting:true},
+ {id:'I5',ty:'meeting',acc:'meridian',d:-2,t:'Quarterly business review',who:'Omar Haddad, Alex Morgan · Zoom · 60 min',sum:'Omar wants a phased payments migration and asked for a draft timeline.',body:[['Omar Haddad','Could you send a draft migration timeline so we can plan around month-end close?'],['Alex Morgan','Yes, I will send a draft by the end of the week.']],dec:['Phased approach agreed'],obj:[],req:['No downtime during month-end close'],n:1},
+ {id:'I6',ty:'email',acc:'abc',d:-4,t:'Thanks for the session',who:'Marcus Webb → Alex Morgan',sum:'A thank-you note. No request or promise found.',body:[['Marcus Webb','Thanks for the meeting today, very helpful.']],dec:[],obj:[],req:[],n:0,info:true},
+ {id:'I7',ty:'call',acc:'crestline',d:-2,t:'Renewal check-in',who:'Ben Ortiz, Alex Morgan · 18 min',sum:'',body:[],dec:[],obj:[],req:[],n:0,noTx:true},
+ {id:'I8',ty:'note',acc:'northgate',d:-9,t:'Pilot wrap-up notes',who:'Riya Shah',sum:'Pilot finished; Leah to send feedback survey results.',body:[['Riya Shah','Pilot closed out. Leah will send survey results; we owe them a pilot results summary.']],dec:[],obj:[],req:[],n:1}
+];
+const intr=id=>INT.find(i=>i.id===id);
+let ITEMS=[
+ {id:'C1',k:'c',title:'Share updated cloud security proposal',acc:'abc',owner:'alex',due:0,pri:'High',st:'open',src:'I1',rv:'pending',conf:'High',ev:`Please share the updated cloud security proposal by ${wd(0)}.`,why:`Priya Raman asked for it "by ${wd(0)}" in her email. The date is stated, so it is used as the deadline.`},
+ {id:'T1',k:'t',parent:'C1',title:'Review updated pricing with Deal Desk',acc:'abc',owner:'alex',due:-1,pri:'High',st:'done',src:'I1',rv:'child'},
+ {id:'T2',k:'t',parent:'C1',title:'Get internal approval for multi-year discount',acc:'abc',owner:'alex',due:0,pri:'High',st:'open',src:'I1',rv:'child',desc:'Maya Chen needs to sign off on the 12% multi-year discount before the proposal goes out.'},
+ {id:'T3',k:'t',parent:'C1',title:'Send proposal to Priya Raman',acc:'abc',owner:'alex',due:0,pri:'High',st:'open',src:'I1',rv:'child'},
+ {id:'C2',k:'c',title:'Schedule technical discussion with ABC Bank',acc:'abc',owner:'alex',due:6,dueNote:'"Next week" in email: suggested date',pri:'Medium',st:'open',src:'I1',rv:'pending',conf:'High',ev:'We would also like to schedule a technical discussion with your team next week.',why:'A direct request from the customer. "Next week" has no exact day, so the date is a suggestion you can change.'},
+ {id:'T4',k:'t',parent:'C2',title:'Propose three time slots to Daniel Okafor',acc:'abc',owner:'alex',due:1,pri:'Medium',st:'open',src:'I1',rv:'child'},
+ {id:'T5',k:'t',parent:'C2',title:'Confirm solutions engineer availability',acc:'abc',owner:'jordan',due:1,pri:'Medium',st:'open',src:'I1',rv:'child'},
+ {id:'C3',k:'c',title:'Send SOC 2 Type II report and data residency summary',acc:'abc',owner:'alex',due:-2,pri:'High',st:'open',src:'I2',rv:'pending',conf:'High',ev:`I'll get you our SOC 2 Type II report and a summary of the data residency options by ${wd(-2)}.`,why:`You made this promise in the meeting and named ${wd(-2)} as the date.`},
+ {id:'T6',k:'t',parent:'C3',title:'Request NDA-cleared SOC 2 report from Trust team',acc:'abc',owner:'alex',due:-2,pri:'High',st:'open',src:'I2',rv:'child'},
+ {id:'T7',k:'t',parent:'C3',title:'Write in-region data residency summary',acc:'abc',owner:'jordan',due:-1,pri:'High',st:'open',src:'I2',rv:'child'},
+ {id:'C4',k:'c',title:'Provide a banking reference customer',acc:'abc',owner:'alex',due:null,dueNote:'No deadline mentioned',pri:'Medium',st:'open',src:'I2',rv:'pending',conf:'Medium',ev:'I can line up a banking reference customer for you.',why:'A promise you made, but no date was given. No deadline has been invented.'},
+ {id:'T8',k:'t',parent:'C4',title:'Ask Harbor Mutual for reference approval',acc:'abc',owner:'tom',due:2,pri:'Medium',st:'open',src:'I2',rv:'child'},
+ {id:'C5',k:'c',title:'Send migration timeline draft',acc:'meridian',owner:'alex',due:2,pri:'Medium',st:'open',src:'I5',rv:'pending',conf:'High',ev:'Yes, I will send a draft by the end of the week.',why:'You promised a draft "by the end of the week" during the QBR.'},
+ {id:'T9',k:'t',parent:'C5',title:'Draft phased migration timeline',acc:'meridian',owner:'alex',due:1,pri:'Medium',st:'open',src:'I5',rv:'child'},
+ {id:'C6',k:'c',title:'Share pilot results summary',acc:null,accChoices:['northgate','northgate-ins'],owner:'alex',due:3,pri:'Medium',st:'open',src:'I8',rv:'pending',conf:'Low',ev:'We owe them a pilot results summary.',why:'"Northgate" matches two accounts. Choose the right one before approving.'},
+ {id:'T11',k:'t',title:'Model egress costs for ABC Bank volumes',acc:'abc',owner:null,ownerChoices:['alex','jordan'],due:4,pri:'High',st:'open',src:'I2',rv:'pending',conf:'Low',ev:'Someone on our side will model egress costs for your volumes.',why:'"Someone on our side" names no owner. Alex and Jordan both discussed it. Pick an owner.'},
+ {id:'T13',k:'t',title:'Send cloud security proposal to Priya',acc:'abc',owner:'alex',due:0,pri:'High',st:'open',src:'crm',rv:'pending',conf:'Medium',dupOf:'C1',ev:'Imported from CRM open tasks',why:'Looks like the same work as "Share updated cloud security proposal". Merge to keep one record.'},
+ {id:'T10',k:'t',title:'Prepare QBR deck',acc:'harbor',owner:'alex',due:3,pri:'Medium',st:'open',src:'manual',rv:'approved'},
+ {id:'T14',k:'t',title:'Log renewal call notes',acc:'crestline',owner:'alex',due:-1,pri:'Low',st:'open',src:'I7',rv:'approved'},
+ {id:'T15',k:'t',title:'Send intro deck to new IT director',acc:'crestline',owner:'riya',due:1,pri:'Medium',st:'open',src:'manual',rv:'approved'},
+ {id:'T16',k:'t',title:'Update champion map for Meridian',acc:'meridian',owner:'alex',due:-4,pri:'Low',st:'done',src:'manual',rv:'approved'}
+];
+ITEMS.forEach(i=>{i.hist=i.hist||[[ago(INT.find(x=>x.id===i.src)?.d??-1),i.src==='manual'?'Created manually':i.src==='crm'?'Imported from CRM':'Detected by Copilot from '+(intr(i.src)?.ty||'source')]];i.cm=[]});
+const WAIT=[{acc:'abc',who:'Sarah Lin',about:'MSA redlines',days:6,int:'I4'},{acc:'northgate',who:'Leah Park',about:'Pilot feedback survey',days:9,int:'I8'}];
+let NOTE=[
+ {id:'N1',cat:'Due today',t:'"Share updated cloud security proposal" is due today',acc:'abc',it:'C1',d:'8:00',read:false},
+ {id:'N2',cat:'Overdue',t:'SOC 2 report for ABC Bank is 2 days overdue',acc:'abc',it:'C3',d:'8:00',read:false},
+ {id:'N7',cat:'Manager escalation',t:'Maya Chen flagged the SOC 2 commitment: "Can we get this out today?"',acc:'abc',it:'C3',d:'9:12',read:false},
+ {id:'N3',cat:'Customer response',t:'Omar Haddad (Meridian Trust Bank) replied to the security questionnaire',acc:'meridian',d:'10:41',read:false},
+ {id:'N4',cat:'New commitment detected',t:'New request in Priya Raman\'s email: technical discussion next week',acc:'abc',it:'C2',d:'Yesterday',read:true},
+ {id:'N5',cat:'Follow-up suggested',t:'Sarah Lin hasn\'t replied in 6 days. A gentle nudge is suggested',acc:'abc',studio:'nudge',d:'Yesterday',read:false},
+ {id:'N6',cat:'Task assigned',t:'Tom Becker accepted "Ask Harbor Mutual for reference approval"',acc:'abc',it:'T8',d:'Yesterday',read:true}
+];
+const INTEG=[{id:'mail',n:'Email',p:'Gmail or Outlook',l:'E',c:'#4568DC',r:'Customer threads: sender, date, subject and body. Personal and internal-only folders are skipped.'},{id:'cal',n:'Calendar',p:'Google or Outlook Calendar',l:'C',c:'#15803D',r:'Meeting titles, times and attendees with customer domains.'},{id:'meet',n:'Meetings',p:'Microsoft Teams or Zoom',l:'M',c:'#7C3AED',r:'Transcripts of recorded customer meetings.'},{id:'crm',n:'CRM',p:'Salesforce or HubSpot',l:'R',c:'#B45309',r:'Accounts, contacts, opportunities and open tasks. Read-only unless you allow updates.'}];
+
+/* ---------- state ---------- */
+const S={onb:0,view:'home',role:'ae',col:false,tTab:'mine',tF:new Set(),tAcc:'',tSrc:'',tQ:'',accId:null,accTab:'overview',intId:null,iF:'',iAcc:'',iSort:'new',iQ:'',sel:null,
+ int:{mail:'off',cal:'off',meet:'off',crm:'off'},data:{emails:true,meetings:true,accounts:true,opps:true,crmTasks:true,range:90,skipInternal:true},
+ studio:{acc:'abc',type:'proposal',tone:'Professional',to:'Priya Raman',v:[0,0,0],busy:false,saved:false,shown:true,edited:null},
+ chat:[],stTab:'automation',auto:{detect:true,autoCreate:false,deadlines:true,drafts:true,autoSend:false,briefing:true,escalate:'2'},
+ nPref:{summary:true},tmF:'',editing:null,qc:null,dismissed:[]};
+const me=()=>S.role==='mgr'?'maya':'alex';
+const byId=id=>ITEMS.find(i=>i.id===id);
+const live=i=>i.rv==='approved'||(i.rv==='child'&&byId(i.parent)?.rv==='approved');
+const kids=c=>ITEMS.filter(i=>i.parent===c.id&&live(i));
+const prog=c=>{const k=kids(c);return k.length?[k.filter(i=>i.st==='done').length,k.length]:[c.st==='done'?1:0,1]};
+const pending=()=>ITEMS.filter(i=>i.rv==='pending');
+const pri={High:0,Medium:1,Low:2};
+
+/* ---------- small renderers ---------- */
+const srcIc=s=>{const t=s==='manual'?'note':s==='crm'?'crm':({email:'mail',meeting:'meet',call:'phone',note:'note'})[intr(s)?.ty]||'note';const lb=s==='manual'?'Manual':s==='crm'?'CRM':intr(s)?.ty;return `<span class="src" title="Source: ${esc(lb)}">${ic(t,14)}<span style="text-transform:capitalize">${esc(lb)}</span></span>`};
+function dueB(i){if(i.st==='done')return `<span class="bdg ok">${ic('check',12,2.4)} Done</span>`;
+ if(i.due==null)return `<span class="bdg">${esc(i.dueNote||'No date')}</span>`;
+ if(i.due<0)return `<span class="bdg cr">${ic('alert',12,2)} Overdue ${-i.due}d</span>`;
+ if(i.due===0)return `<span class="bdg wa">${ic('clock',12,2)} Due today</span>`;
+ if(i.due===1)return `<span class="bdg in">Tomorrow</span>`;
+ return `<span class="bdg">${fd(i.due)}</span>`}
+const priB=p=>p==='High'?`<span class="bdg nv">High</span>`:p==='Low'?`<span class="bdg">Low</span>`:`<span class="bdg">Medium</span>`;
+const confB=i=>i.conf==='High'?`<span class="bdg ok">${ic('check',12,2.4)} High confidence</span>`:i.dupOf?`<span class="bdg wa">${ic('merge',12,2)} Possible duplicate</span>`:i.conf==='Medium'?`<span class="bdg wa">Needs review</span>`:`<span class="bdg cr">${ic('alert',12,2)} Needs clarification</span>`;
+const kindB=i=>i.k==='c'?`<span class="bdg in">Commitment</span>`:`<span class="bdg">Task</span>`;
+function taskRow(i,o={}){
+ const a=acc(i.acc);const par=i.parent?byId(i.parent):null;
+ return `<div class="row ${i.st==='done'?'done':''}" data-a="openItem" data-id="${i.id}">
+ <button class="chk ${i.st==='done'?'on':''}" data-a="toggleDone" data-id="${i.id}" aria-label="${i.st==='done'?'Mark as not done':'Mark complete'}: ${esc(i.title)}">${i.st==='done'?ic('check',13,3):''}</button>
+ <div><div class="rt">${esc(i.title)}</div><div class="rm"><span>${esc(a?.n||'No account')}</span>${par&&!o.noPar?`<span class="par">· for: ${esc(par.title)}</span>`:''}${i.k==='c'?`<span>· ${prog(i)[0]}/${prog(i)[1]} tasks</span>`:''}<span>·</span>${srcIc(i.src)}${o.owner?`<span>· ${esc(PPL[i.owner]?.n||'Unassigned')}</span>`:''}</div></div>
+ <div class="rr">${o.hov!==false&&i.st!=='done'?`<div class="hov"><button class="btn s g" data-a="snooze" data-id="${i.id}" title="Snooze until tomorrow">${ic('snooze',15)}<span class="hidesm">Snooze</span></button></div>`:''}${o.kind?kindB(i):''}${o.pri?priB(i.pri):''}${dueB(i)}</div></div>`}
+
+/* ---------- sidebar & top ---------- */
+function renderChrome(){
+ const navs=[['home','home','Home'],['tasks','tasks','Tasks & Commitments',ITEMS.filter(i=>live(i)&&i.st!=='done'&&i.owner===me()&&i.due!=null&&i.due<=0).length],['accounts','acc','Accounts'],['studio','mail','Follow-up Studio'],['interactions','int','Interactions'],['copilot','spark','AI Copilot']];
+ const v=S.view;
+ $('#side').innerHTML=`<div class="brand"><span class="mark">${ic('check',18,2.6)}</span><span>FOLLOW-UP<br>COPILOT</span></div>
+ ${navs.map(n=>`<button class="nav ${v===n[0]?'on':''}" data-a="go" data-id="${n[0]}" aria-current="${v===n[0]?'page':'false'}" title="${n[2]}">${ic(n[1],19)}<span>${n[2]}</span>${n[3]?`<span class="ct">${n[3]}</span>`:''}</button>`).join('')}
+ ${S.role==='mgr'?`<div class="sideh">Manager</div><button class="nav ${v==='team'?'on':''}" data-a="go" data-id="team" title="Team Overview">${ic('team',19)}<span>Team Overview</span></button>`:''}
+ <div class="grow"></div>
+ <button class="nav ${v==='notifications'?'on':''}" data-a="go" data-id="notifications" title="Notifications">${ic('bell',19)}<span>Notifications</span></button>
+ <button class="nav ${v==='settings'?'on':''}" data-a="go" data-id="settings" title="Settings">${ic('gear',19)}<span>Settings</span></button>`;
+ const un=NOTE.filter(n=>!n.read&&!n.snz).length;
+ $('#bell').innerHTML=ic('bell',20)+(un?`<span class="dot">${un}</span>`:'');
+ $('#prof').innerHTML=`<span class="av">${ini(me())}</span>`;
+ $('#app').classList.toggle('col',S.col);
+}
+
+/* ---------- views ---------- */
+const V={};
+V.home=()=>{
+ const mine=ITEMS.filter(i=>live(i)&&i.owner===me()&&i.st!=='done'&&!i.snz&&!(i.k==='c'&&kids(i).length));
+ const over=mine.filter(i=>i.due!=null&&i.due<0).sort((a,b)=>a.due-b.due);
+ const today=mine.filter(i=>i.due===0).sort((a,b)=>pri[a.pri]-pri[b.pri]||(a.k==='c'?-1:1));
+ const up=mine.filter(i=>i.due>0&&i.due<=4).sort((a,b)=>a.due-b.due);
+ const focus=[...over.filter(i=>i.pri==='High'),...today].filter((x,ix,ar)=>ar.indexOf(x)===ix).slice(0,3);
+ const pend=pending().length;const h=new Date().getHours();
+ const greet=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ const c1=byId('C1'),c2=byId('C2');
+ const lines=[];
+ if(live(c1)&&c1.st!=='done')lines.push(`<button class="bl" data-a="openItem" data-id="C1">${AI(11)}<span>Your <b>security proposal for ABC Bank</b> is due today. ${prog(c1)[0]} of ${prog(c1)[1]} tasks done; the discount approval is still open.</span></button>`);
+ const c3=byId('C3');if(live(c3)&&c3.st!=='done')lines.push(`<button class="bl" data-a="openItem" data-id="C3">${AI(11)}<span>The <b>SOC 2 report you promised</b> is ${-c3.due} days late, and Maya has flagged it.</span></button>`);
+ if(live(c2)&&byId('T4').st!=='done')lines.push(`<button class="bl" data-a="openItem" data-id="C2">${AI(11)}<span>The <b>technical discussion</b> Priya asked for is still unscheduled.</span></button>`);
+ lines.push(`<button class="bl" data-a="studioNudge">${AI(11)}<span><b>Sarah Lin</b> hasn't replied about the MSA redlines in 6 days.</span></button>`);
+ return `${S.int.mail==='off'&&S.onbDone&&S.discMail?`<div class="alert cr" style="margin-bottom:16px">${ic('alert')}<span>Email is disconnected, so new customer emails aren't being scanned.</span><button class="btn s" style="margin-left:auto" data-a="reconnect" data-id="mail">Reconnect</button></div>`:''}
+ <div class="ph"><div><h1>${greet}, ${PPL[me()].n.split(' ')[0]}.</h1><p class="mut">${D(0).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})} · ${today.length} due today, ${over.length} overdue</p></div>
+ <button class="btn p" data-a="reorg">${ic('spark',16)} Reorganise today's priorities</button></div>
+ <div class="grid2"><div class="stack">
+  <section class="brief" aria-label="Daily Copilot briefing"><div style="display:flex;align-items:center;gap:10px">${AI(13)}<h2 style="font-size:17px">Daily briefing</h2><span class="sm" style="color:#9AA8D6;margin-left:auto">Since yesterday 6 pm · from email, meetings, CRM</span></div>${lines.slice(0,4).join('')}</section>
+  <section class="card"><div class="secth"><h3>Today's focus</h3><span class="mut sm">Ranked by deadline and deal impact</span></div>${focus.length?focus.map(i=>taskRow(i,{pri:true})).join(''):`<div class="empty">${ic('check',28,2)}<p>Nothing urgent left today.</p></div>`}</section>
+  <section class="card"><div class="secth"><h3>Overdue <span class="bdg cr">${over.length}</span></h3><button class="btn s g" data-a="goTasks" data-id="overdue">View all ${ic('arrow',14)}</button></div>${over.length?over.slice(0,4).map(i=>taskRow(i)).join(''):`<div class="empty">${ic('check',28,2)}<p>Nothing overdue.</p></div>`}</section>
+  <section class="card"><div class="secth"><h3>Upcoming</h3><button class="btn s g" data-a="goTasks" data-id="upcoming">View all ${ic('arrow',14)}</button></div>${up.slice(0,5).map(i=>taskRow(i)).join('')||'<div class="empty">No tasks in the next few days.</div>'}</section>
+ </div><div class="stack">
+  ${pend?`<section class="card pad" style="display:grid;gap:10px;border-color:#C7D2FE"><div style="display:flex;gap:8px;align-items:center">${AI(11)}<h3>${pend} suggestion${pend>1?'s':''} need${pend>1?'':'s'} review</h3><span class="bdg in" style="margin-left:auto">New</span></div><p class="mut sm">Detected in recent conversations. Nothing is added until you approve it.</p><button class="btn" data-a="goTasks" data-id="review">Review suggestions</button></section>`:''}
+  <section class="card"><div class="secth"><h3>Waiting for response</h3></div>${WAIT.map(w=>`<div class="row" style="grid-template-columns:32px 1fr auto" data-a="openSrc" data-id="${w.int}"><span class="av">${w.who.split(' ').map(x=>x[0]).join('')}</span><div><div class="rt">${esc(w.who)} · ${esc(acc(w.acc).n)}</div><div class="rm">${esc(w.about)} · no reply in ${w.days} days</div></div><button class="btn s" data-a="${w.acc==='abc'?'studioNudge':'studioNudgeN'}">Draft nudge</button></div>`).join('')}</section>
+  <section class="card"><div class="secth"><h3>Recent activity</h3></div>${INT.slice().sort((a,b)=>b.d-a.d).slice(0,4).map(n=>`<div class="row" style="grid-template-columns:24px 1fr auto" data-a="openInt" data-id="${n.id}"><span class="mut">${ic({email:'mail',meeting:'meet',call:'phone',note:'note'}[n.ty],16)}</span><div><div class="rt">${esc(n.t)}</div><div class="rm">${esc(acc(n.acc).n)} · ${ago(n.d)}</div></div>${n.n?`<span class="bdg in">${n.n} action${n.n>1?'s':''}</span>`:''}</div>`).join('')}</section>
+ </div></div>`};
+
+V.tasks=()=>{
+ const pend=pending();const m=me();
+ let list=ITEMS.filter(live);
+ const t=S.tTab;
+ if(t==='mine')list=list.filter(i=>i.owner===m&&i.st!=='done'&&i.k==='t'||i.owner===m&&i.st!=='done'&&i.k==='c'&&!kids(i).length);
+ if(t==='commit')list=list.filter(i=>i.k==='c'&&i.st!=='done');
+ if(t==='others')list=list.filter(i=>i.owner!==m&&i.owner&&i.st!=='done');
+ if(t==='done')list=list.filter(i=>i.st==='done');
+ const F=S.tF;
+ if(F.has('today'))list=list.filter(i=>i.due===0);
+ if(F.has('overdue'))list=list.filter(i=>i.due!=null&&i.due<0&&i.st!=='done');
+ if(F.has('upcoming'))list=list.filter(i=>i.due>0);
+ if(F.has('high'))list=list.filter(i=>i.pri==='High');
+ if(S.tAcc)list=list.filter(i=>i.acc===S.tAcc);
+ if(S.tSrc)list=list.filter(i=>(S.tSrc==='manual'?i.src==='manual':intr(i.src)?.ty===S.tSrc));
+ if(S.tQ)list=list.filter(i=>(i.title+' '+(acc(i.acc)?.n||'')).toLowerCase().includes(S.tQ.toLowerCase()));
+ list.sort((a,b)=>(a.due??99)-(b.due??99)||pri[a.pri]-pri[b.pri]);
+ const tabs=[['mine','My Tasks'],['commit','Commitments'],['others','Assigned to Others'],['done','Completed'],['review','Needs review',pend.length]];
+ return `<div class="ph"><div><h1>Tasks & Commitments</h1><p class="mut">A <b>commitment</b> is what was promised to a customer. <b>Tasks</b> are the work needed to keep it.</p></div><button class="btn p" data-a="openQC">${ic('plus',16,2.2)} Quick Capture</button></div>
+ <div class="tabs" role="tablist">${tabs.map(x=>`<button class="tab ${t===x[0]?'on':''}" role="tab" aria-selected="${t===x[0]}" data-a="tTab" data-id="${x[0]}">${x[1]}${x[2]?`<span class="bdg in">${x[2]}</span>`:''}</button>`).join('')}</div>
+ ${t==='review'?reviewList(pend,false):`
+ <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+  <div class="chips">${[['today','Today'],['upcoming','Upcoming'],['overdue','Overdue'],['high','High priority']].map(c=>`<button class="chip ${F.has(c[0])?'on':''}" aria-pressed="${F.has(c[0])}" data-a="tF" data-id="${c[0]}">${c[1]}</button>`).join('')}</div>
+  <select class="sel" data-c="tAcc" aria-label="Filter by account"><option value="">All accounts</option>${ACC.map(a=>`<option value="${a.id}" ${S.tAcc===a.id?'selected':''}>${esc(a.n)}</option>`).join('')}</select>
+  <select class="sel" data-c="tSrc" aria-label="Filter by source"><option value="">All sources</option>${['email','meeting','call','note','manual'].map(s=>`<option ${S.tSrc===s?'selected':''} value="${s}">${s[0].toUpperCase()+s.slice(1)}</option>`).join('')}</select>
+  <input class="inp" style="flex:1;min-width:160px" placeholder="Filter this list" data-c="tQ" value="${esc(S.tQ)}" aria-label="Filter tasks by text">
+  ${F.size||S.tAcc||S.tSrc||S.tQ?`<button class="btn s g" data-a="clearF">Clear</button>`:''}
+ </div>
+ <section class="card">${t==='commit'?list.map(c=>commitBlock(c)).join(''):list.map(i=>taskRow(i,{pri:true,owner:t==='others',kind:t==='done'})).join('')}
+ ${list.length?'':`<div class="empty">${ic('check',28,2)}<p>${F.has('overdue')?'Nothing overdue. Nice.':'No items match these filters.'}</p></div>`}</section>`}`};
+function commitBlock(c){const [d,n]=prog(c);const k=kids(c);
+ return `<div style="border-top:1px solid var(--line)">${taskRow(c,{pri:true,hov:false}).replace('class="row ','class="row ')}
+ <div style="padding:0 20px 12px 60px;display:grid;gap:6px">
+ <div style="display:flex;gap:10px;align-items:center"><div class="bar" style="flex:1;max-width:220px" role="progressbar" aria-valuenow="${d}" aria-valuemax="${n}" aria-label="Tasks complete"><i style="width:${d/n*100}%;background:var(--ok)"></i></div><span class="sm mut">${d} of ${n} tasks done</span>${c.due!=null&&c.due<=1&&d/n<.5&&c.st!=='done'?`<span class="bdg wa">${ic('alert',12,2)} At risk: due ${fd(c.due).toLowerCase()}, under half done</span>`:''}</div>
+ ${k.map(i=>`<div style="display:flex;gap:10px;align-items:center;font-size:13.5px" class="${i.st==='done'?'done':''}"><button class="chk ${i.st==='done'?'on':''}" style="width:18px;height:18px" data-a="toggleDone" data-id="${i.id}" aria-label="Toggle ${esc(i.title)}">${i.st==='done'?ic('check',11,3):''}</button><button class="rt" style="border:0;background:none;padding:0;cursor:pointer;text-align:left" data-a="openItem" data-id="${i.id}">${esc(i.title)}</button><span class="mut sm">${esc(PPL[i.owner]?.n||'')}</span><span style="margin-left:auto">${dueB(i)}</span></div>`).join('')}
+ </div></div>`}
+function reviewList(list,onb){
+ if(!list.length)return `<section class="card"><div class="empty">${ic('check',28,2)}<p>All suggestions reviewed.</p></div></section>`;
+ const hi=list.filter(i=>i.conf==='High');
+ return `<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap"><p class="mut sm">${list.length} suggestions. High-confidence items can be approved together; the rest need a decision from you.</p>${hi.length?`<button class="btn" data-a="approveHigh">${ic('check',16,2.2)} Approve ${hi.length} high-confidence</button>`:''}</div>
+ <section class="card">${list.map(i=>{const a=acc(i.acc);const s=intr(i.src);const ed=S.editing===i.id;const blocked=(i.accChoices&&!i.acc)||(i.ownerChoices&&!i.owner);
+ return `<div style="padding:16px 20px;border-top:1px solid var(--line);display:grid;gap:10px">
+ <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:240px">${ed?`<input class="inp" style="width:100%" value="${esc(i.title)}" data-c="editTitle" data-id="${i.id}" aria-label="Edit title">`:`<h3>${esc(i.title)}</h3>`}
+ <div class="rm" style="margin-top:4px">${kindB(i)}<span>${esc(a?.n||'Account not matched')}</span><span>·</span>${srcIc(i.src)}${s?`<span>· ${esc(s.t)}</span>`:''}</div></div>${confB(i)}</div>
+ <div class="kv" style="grid-template-columns:110px 1fr;font-size:13.5px">
+ <span>Owner</span><span>${i.ownerChoices?`<select class="sel" data-c="pickOwner" data-id="${i.id}" aria-label="Choose owner"><option value="">Choose owner…</option>${i.ownerChoices.map(o=>`<option value="${o}" ${i.owner===o?'selected':''}>${PPL[o].n}</option>`).join('')}</select>`:esc(PPL[i.owner]?.n)}</span>
+ ${i.accChoices?`<span>Account</span><span><select class="sel" data-c="pickAcc" data-id="${i.id}" aria-label="Choose account"><option value="">Which Northgate?</option>${i.accChoices.map(o=>`<option value="${o}" ${i.acc===o?'selected':''}>${acc(o).n}</option>`).join('')}</select></span>`:''}
+ <span>Deadline</span><span>${i.due==null?`<span class="mut">${esc(i.dueNote)}</span> <input type="date" class="inp" style="height:32px;margin-left:6px" data-c="setDate" data-id="${i.id}" aria-label="Add a deadline">`:`${fd(i.due)}${i.dueNote?` <span class="mut sm">(${esc(i.dueNote)})</span>`:''}`}</span>
+ <span>Why</span><span class="mut">${esc(i.why)}</span></div>
+ <div class="quote">"${esc(i.ev)}"</div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${i.dupOf?`<button class="btn s p" data-a="merge" data-id="${i.id}">${ic('merge',15)} Merge into "${esc(byId(i.dupOf).title)}"</button>`:`<button class="btn s p" data-a="approve" data-id="${i.id}" ${blocked?'disabled title="Choose the missing detail first"':''}>${ic('check',15,2.2)} Approve</button>`}
+ <button class="btn s" data-a="editSug" data-id="${i.id}">${ic('edit',15)} ${ed?'Done editing':'Edit'}</button><button class="btn s" data-a="dismiss" data-id="${i.id}">${ic('x',15)} Dismiss</button>${s?`<button class="btn s g" data-a="openSrc" data-id="${i.src}" data-ev="${i.id}">${ic('eye',15)} View source</button>`:''}</div></div>`}).join('')}</section>`}
+
+V.accounts=()=>{
+ if(S.accId)return accDetail(acc(S.accId));
+ const rows=ACC.filter(a=>a.id!=='northgate-ins');
+ return `<div class="ph"><div><h1>Accounts</h1><p class="mut">Context for each customer, built from your conversations.</p></div></div>
+ <section class="card" style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:720px"><thead><tr style="text-align:left;color:var(--mut);font-size:12.5px">${['Account','Status','Last interaction','Open commitments','Next follow-up'].map(h=>`<th style="padding:12px 20px;font-weight:600">${h}</th>`).join('')}</tr></thead><tbody>
+ ${rows.map(a=>{const ints=INT.filter(i=>i.acc===a.id).sort((x,y)=>y.d-x.d);const oc=ITEMS.filter(i=>live(i)&&i.k==='c'&&i.acc===a.id&&i.st!=='done');const od=oc.filter(c=>c.due!=null&&c.due<0).length;
+ return `<tr style="border-top:1px solid var(--line);cursor:pointer" data-a="openAcc" data-id="${a.id}"><td style="padding:12px 20px"><button style="border:0;background:none;padding:0;cursor:pointer;text-align:left" data-a="openAcc" data-id="${a.id}"><div class="b">${esc(a.n)}</div><div class="sm mut">${esc(a.ind)}</div></button></td>
+ <td style="padding:12px 20px"><span class="bdg ${a.risk==='At risk'?'cr':a.risk==='Stalled'?'wa':'ok'}">${esc(a.risk)}</span> <span class="sm mut">${esc(a.st)}</span></td>
+ <td style="padding:12px 20px" class="sm">${ints[0]?`${esc(ints[0].t)}<div class="mut">${ago(ints[0].d)}</div>`:'<span class="mut">None yet</span>'}</td>
+ <td style="padding:12px 20px">${oc.length} ${od?`<span class="bdg cr">${od} overdue</span>`:''}</td><td style="padding:12px 20px" class="sm">${esc(a.next)}</td></tr>`}).join('')}</tbody></table></section>`};
+function accDetail(a){
+ const tabs=[['overview','Overview'],['interactions','Interactions'],['commitments','Commitments'],['stakeholders','Stakeholders'],['opportunities','Opportunities']];
+ const oc=ITEMS.filter(i=>live(i)&&i.k==='c'&&i.acc===a.id);const ints=INT.filter(i=>i.acc===a.id).sort((x,y)=>y.d-x.d);
+ const risk=oc.filter(c=>c.st!=='done'&&c.due!=null&&c.due<=0);
+ let body='';const t=S.accTab;
+ if(t==='overview')body=`<div class="grid2"><div class="stack"><section class="card pad" style="display:grid;gap:14px"><h2>Relationship summary</h2><p>${esc(a.sum)}</p>
+ <div class="kv"><span>Industry</span><span>${esc(a.ind)} · ${esc(a.size)}</span><span>Account owner</span><span>${esc(PPL[a.owner].n)}</span><span>Last interaction</span><span>${ints[0]?`<a href="#" data-a="openInt" data-id="${ints[0].id}">${esc(ints[0].t)}</a> · ${ago(ints[0].d)}`:'None'}</span><span>Next planned action</span><span>${esc(a.next)}</span></div></section>
+ <section class="card"><div class="secth"><h3>Open commitments</h3></div>${oc.filter(c=>c.st!=='done').map(c=>taskRow(c,{pri:true})).join('')||'<div class="empty">No open commitments.</div>'}</section>
+ ${risk.length?`<section class="card pad" style="display:grid;gap:8px"><h3>At-risk items</h3>${risk.map(c=>`<div class="alert ${c.due<0?'cr':'wa'}">${ic('alert',16)}<span>${esc(c.title)}: ${c.due<0?`${-c.due} days overdue`:'due today'}, ${prog(c)[0]}/${prog(c)[1]} tasks done.</span></div>`).join('')}</section>`:''}</div>
+ <section class="card pad" style="display:grid;gap:12px"><div style="display:flex;gap:8px;align-items:center">${AI(11)}<h2 style="font-size:17px">Account Memory</h2></div><p class="sm mut">What Copilot has learned about this customer. Every line links to where it came from. Last updated ${ago(Math.max(...ints.map(i=>i.d),-30)).toLowerCase()}.</p>
+ ${a.mem.length?a.mem.map(m=>`<div style="border-top:1px solid var(--line);padding-top:10px;display:grid;gap:4px"><div style="display:flex;gap:6px;align-items:center"><span class="bdg">${esc(m.k)}</span>${m.v?`<span class="bdg ok">From source</span>`:`<span class="bdg wa">Inferred, not confirmed</span>`}</div><p style="font-size:13.5px">${esc(m.t)}</p><button class="btn s g" style="justify-self:start;padding:0 6px" data-a="openSrc" data-id="${m.s}">${ic('link',14)} ${esc(intr(m.s).t)} · ${ago(intr(m.s).d)}</button></div>`).join(''):'<div class="empty">Memory builds up as interactions are captured.</div>'}</section></div>`;
+ if(t==='interactions')body=`<section class="card">${ints.map(intRow).join('')||'<div class="empty">No interactions captured yet.</div>'}</section>`;
+ if(t==='commitments')body=`<section class="card">${oc.map(c=>commitBlock(c)).join('')||'<div class="empty">No commitments yet.</div>'}</section>`;
+ if(t==='stakeholders')body=`<section class="card">${a.people.map((p,ix)=>`<div class="row" style="grid-template-columns:36px 1fr auto" data-a="person" data-id="${ix}"><span class="av">${p.n.split(' ').map(x=>x[0]).join('')}</span><div><div class="rt">${esc(p.n)}</div><div class="rm">${esc(p.r)} · ${esc(p.e)}</div>${S.sel==='p'+ix?`<p class="sm" style="margin-top:6px">${esc(p.t||'No notes yet.')}</p>`:''}</div><span class="bdg in">${esc(p.role)}</span></div>`).join('')||'<div class="empty">No stakeholders yet.</div>'}</section>`;
+ if(t==='opportunities')body=`<section class="card">${a.opps.map(o=>`<div class="row" style="grid-template-columns:1fr auto auto;cursor:default"><div><div class="rt">${esc(o.n)}</div><div class="rm">${esc(o.c)} · synced from CRM</div></div><span class="num b">${esc(o.v)}</span><span class="bdg">${esc(o.st)}</span></div>`).join('')||'<div class="empty">No opportunities.</div>'}</section>`;
+ return `<button class="btn s g" data-a="accBack" style="margin-bottom:10px">${ic('back',15)} Accounts</button>
+ <div class="ph"><div><h1>${esc(a.n)}</h1><p class="mut">${esc(a.ind)} · <span class="bdg ${a.risk==='At risk'?'cr':a.risk==='Stalled'?'wa':'ok'}">${esc(a.risk)}</span></p></div><div style="display:flex;gap:8px"><button class="btn" data-a="studioFor" data-id="${a.id}">${ic('mail',16)} Draft follow-up</button><button class="btn p" data-a="briefing" data-id="${a.id}">${ic('spark',16)} Pre-meeting briefing</button></div></div>
+ <div class="tabs">${tabs.map(x=>`<button class="tab ${t===x[0]?'on':''}" data-a="accTab" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>${body}`}
+
+/* follow-up studio */
+const DR={
+ proposal:{subj:['Updated cloud security proposal for ABC Bank','ABC Bank – revised security proposal attached','Your updated proposal, as requested'],
+  p:[[`As requested, I've attached the updated cloud security proposal, including the revised pricing summary we discussed.`,`Please find the updated cloud security proposal attached, as you asked in your last email.`],
+   [`It now covers customer-managed keys held in your own HSM and the in-region data residency options your team asked for in our security review.`,`Following our security review, it reflects your two must-haves: customer-managed keys in your HSM and in-region storage for customer data.`],
+   [`On the technical discussion, could Daniel and the team do Tuesday or Wednesday next week? I'll bring Jordan Patel, our solutions engineer.`,`For next week's technical session, I can bring Jordan Patel from our side. Would Tuesday or Wednesday morning suit Daniel?`]]},
+ summary:{subj:['Summary: security & compliance review','Notes and next steps from our security review'],
+  p:[[`Thank you for the time on our security & compliance review. A short summary is below.`,`Thanks again for a useful review session. Here are the key points as I understood them.`],
+   [`Agreed: customer-managed keys are in scope and data must stay in-region. Open: egress costs at your volumes, which we will model for you.`,`Decisions: customer-managed keys in your HSM, in-region residency. Still open: the egress cost question Daniel raised.`],
+   [`From our side: the SOC 2 Type II report, a residency summary and a banking reference contact.`,`Next steps on our side are the SOC 2 Type II report, the residency summary and a reference call with another bank.`]]},
+ nudge:{subj:['Following up: MSA redlines','Any questions on the MSA redlines?'],
+  p:[[`I wanted to check whether you've had a chance to review our responses to the MSA redlines.`,`Following up on the MSA responses I sent last week, in case they got buried.`],
+   [`If it would help, I'm happy to walk through the open points on a 20-minute call this week.`,`If anything needs discussion, a short call might be quickest. I can work around your calendar.`],
+   [`Once these are settled, we can finalise pricing ahead of your Q2 deadline.`,`Settling these keeps us on track for a decision before your Q2 contract end.`]]},
+ schedule:{subj:['Technical discussion next week','Scheduling the technical deep-dive'],
+  p:[[`Following Priya's note, I'd like to set up the technical discussion with your team next week.`,`Priya mentioned your team would like a technical discussion next week, so I'm reaching out to schedule it.`],
+   [`Would any of these work: Tuesday 10:00, Wednesday 14:00 or Thursday 11:00?`,`Could one of these slots work: Tuesday 10:00, Wednesday 14:00 or Thursday 11:00?`],
+   [`Jordan Patel, our solutions engineer, will join to cover key management and migration.`,`I'll bring Jordan Patel to go deep on key management and the phase-one migration.`]]}
+};
+const TYPES=[['proposal','Send proposal','Priya Raman','C1'],['schedule','Schedule technical discussion','Daniel Okafor','C2'],['summary','Meeting summary','Priya Raman','C3'],['nudge','No-reply nudge','Sarah Lin',null]];
+const TIMING={'Priya Raman':'Tomorrow 9:30. Priya usually replies within 2 hours on weekday mornings (14 past threads).','Daniel Okafor':'Tomorrow 10:00. Daniel opens emails before his 11:00 stand-up (9 past threads).','Sarah Lin':'Today 15:00. Sarah answered the last two procurement emails mid-afternoon.','Omar Haddad':'Tomorrow 9:00, at the start of his day (6 past threads).','Leah Park':'Tomorrow 11:00. Few past replies, so this is a low-confidence suggestion.'};
+function draftText(){const st=S.studio;const d=DR[st.type];const fn=st.to.split(' ')[0];
+ const g=st.tone==='Friendly'?`Hi ${fn},`:st.tone==='Concise'?`${fn},`:`Dear ${fn},`;
+ let ps=d.p.map((p,ix)=>p[st.v[ix]%p.length]);if(st.tone==='Concise')ps=ps.map(p=>p.split(/(?<=\.)\s/)[0]);
+ const close=st.tone==='Friendly'?'Thanks so much,\nAlex':st.tone==='Concise'?'Thanks,\nAlex':'Kind regards,\nAlex Morgan\nNimbus Cloud';
+ return {subj:d.subj[st.v[0]%d.subj.length],g,ps,close}}
+V.studio=()=>{const st=S.studio;const a=acc(st.acc);
+ const pendF=TYPES.filter(t=>st.acc==='abc');const dt=draftText();
+ const ctx=st.type==='nudge'?['I4']:st.type==='proposal'?['I1','I2']:['I1','I2'];
+ return `<div class="ph"><div><h1>Follow-up Studio</h1><p class="mut">Drafts are written from your conversations, so you don't have to re-explain the deal.</p></div></div>
+ <div style="display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:20px;align-items:start" class="studio">
+ <div class="stack">
+  <section class="card pad" style="display:grid;gap:12px"><label><span class="lbl">Customer</span><select class="sel" style="width:100%" data-c="stAcc">${ACC.filter(x=>x.people.length).map(x=>`<option value="${x.id}" ${x.id===st.acc?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>
+  <div><span class="lbl">Pending follow-ups</span><div style="display:grid;gap:6px">${st.acc==='abc'?TYPES.map(t=>{const c=t[3]?byId(t[3]):null;return `<button class="btn" style="justify-content:flex-start;height:auto;padding:10px 12px;text-align:left;${st.type===t[0]?'background:var(--pale);border-color:#C7D2FE':''}" data-a="stType" data-id="${t[0]}"><span style="display:grid;gap:2px"><span>${t[1]}</span><span class="sm mut">To ${t[2]}${c?` · ${c.due!=null&&c.due<0?'overdue':fd(c.due)}`:' · 6 days, no reply'}</span></span></button>`}).join(''):`<div class="sm mut" style="padding:8px 0">${a.id==='meridian'?'Send migration timeline draft to Omar Haddad':'Nudge '+esc(a.people[0]?.n)} <button class="btn s" style="margin-top:8px" data-a="stOther">Draft it</button></div>`}</div></div></section>
+  <section class="card pad" style="display:grid;gap:10px"><div style="display:flex;gap:8px;align-items:center">${AI(10)}<h3>Context used</h3></div>${ctx.map(id=>{const n=intr(id);return `<button class="btn s g" style="justify-content:flex-start;height:auto;padding:6px;text-align:left" data-a="openSrc" data-id="${id}">${ic({email:'mail',meeting:'meet'}[n.ty]||'note',15)}<span>${esc(n.t)} · ${ago(n.d)}</span></button>`}).join('')}
+  <div class="sm mut">Requirements: ${esc(acc('abc').mem.filter(m=>m.k==='Requirement').map(m=>m.t.split(';')[0]).join('; '))}</div></section>
+  <section class="card pad" style="display:grid;gap:6px"><div style="display:flex;gap:8px;align-items:center">${ic('clock',16)}<h3>Smart timing</h3></div><p class="sm">${esc(TIMING[st.to]||'No reply pattern yet.')}</p></section>
+ </div>
+ <section class="card">
+  ${st.busy?`<div class="pad" style="display:grid;gap:14px"><span class="sm mut">${AI(10)} Writing from 2 conversations and 3 commitments…</span>${[90,100,95,70,100,60].map(w=>`<div class="sk" style="width:${w}%"></div>`).join('')}</div>`:!st.shown?`<div class="empty" style="padding:60px 20px">${AI(14)}<p style="margin:10px 0">Choose a follow-up on the left, then generate a draft.</p><button class="btn p" data-a="gen">Generate draft</button></div>`:`
+  <div class="pad" style="display:grid;gap:14px;border-bottom:1px solid var(--line)">
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="lbl" style="margin:0;width:56px">To</span><span class="bdg in">${esc(st.to)} &lt;${esc((ACC.flatMap(x=>x.people).find(p=>p.n===st.to)||{}).e||'')}&gt;</span></div>
+   <div style="display:flex;gap:10px;align-items:center"><label class="lbl" for="subj" style="margin:0;width:56px">Subject</label><input id="subj" class="inp" style="flex:1" value="${esc(st.subj??dt.subj)}" data-c="stSubj"><button class="btn s g" data-a="altSubj" title="Suggest another subject">${ic('refresh',15)}</button></div>
+   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="lbl" style="margin:0">Tone</span>${['Professional','Friendly','Concise'].map(t=>`<button class="chip ${st.tone===t?'on':''}" data-a="tone" data-id="${t}" aria-pressed="${st.tone===t}">${t}</button>`).join('')}</div>
+  </div>
+  <div class="pad" style="display:grid;gap:12px">
+   ${st.edited!=null?`<textarea id="body" rows="14" data-c="stBody" aria-label="Email body">${esc(st.edited)}</textarea><button class="btn s g" style="justify-self:start" data-a="resetBody">${ic('refresh',14)} Back to AI paragraphs</button>`:`
+   <p>${esc(dt.g)}</p>${dt.ps.map((p,ix)=>`<div style="display:flex;gap:8px;align-items:flex-start;padding:8px;margin:-8px;border-radius:8px" class="para"><p style="flex:1">${esc(p)}</p><button class="btn s g" data-a="regenP" data-id="${ix}" title="Regenerate this paragraph" aria-label="Regenerate paragraph ${ix+1}">${ic('refresh',15)}</button></div>`).join('')}
+   <p style="white-space:pre-line">${esc(dt.close)}</p>
+   <button class="btn s g" style="justify-self:start" data-a="editBody">${ic('edit',14)} Edit as plain text</button>`}
+   ${st.type==='proposal'?`<div class="bdg" style="justify-self:start">${ic('note',13)} ABC-Bank-Cloud-Security-Proposal-v3.pdf</div>`:''}
+  </div>
+  <div class="df" style="justify-content:space-between"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="gen">${ic('refresh',16)} Regenerate</button><button class="btn" data-a="preview">${ic('eye',16)} Preview</button><button class="btn" data-a="saveDraft">${st.saved?ic('check',16,2.2)+' Saved':'Save draft'}</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="schedule">${ic('clock',16)} Schedule</button><button class="btn p" data-a="sendAsk">${ic('send',16)} Review & send</button></div></div>`}
+ </section></div>`};
+
+/* interactions */
+const tyIc={email:'mail',meeting:'meet',call:'phone',note:'note'};
+const intRow=n=>`<div class="row" style="grid-template-columns:36px 1fr auto;align-items:start" data-a="openInt" data-id="${n.id}"><span class="av" style="background:var(--bg);color:var(--navy)">${ic(tyIc[n.ty],16)}</span><div><div class="rt" style="white-space:normal">${esc(n.t)}</div><div class="rm">${esc(acc(n.acc).n)} · ${esc(n.who)} · ${ago(n.d)}</div><p class="sm" style="margin-top:4px">${n.noTx?'<span class="mut">Transcript unavailable</span>':esc(n.sum)}</p></div>${n.irr?'<span class="bdg">Irrelevant</span>':n.info?'<span class="bdg">No action</span>':n.n?`<span class="bdg in">${n.n} action${n.n>1?'s':''}</span>`:n.waiting?'<span class="bdg wa">Awaiting reply</span>':''}</div>`;
+V.interactions=()=>{
+ if(S.intId)return intDetail(intr(S.intId));
+ let L=INT.slice();if(S.iF)L=L.filter(i=>i.ty===S.iF);if(S.iAcc)L=L.filter(i=>i.acc===S.iAcc);if(S.iQ)L=L.filter(i=>(i.t+i.sum+i.who).toLowerCase().includes(S.iQ.toLowerCase()));
+ L.sort((a,b)=>S.iSort==='new'?b.d-a.d:a.d-b.d);
+ return `<div class="ph"><div><h1>Interactions</h1><p class="mut">Emails, meetings, calls and notes in one timeline, with what each one produced.</p></div><button class="btn p" data-a="openQC">${ic('up',16)} Import transcript or notes</button></div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><input class="inp" style="flex:1;min-width:180px" placeholder="Search interactions" data-c="iQ" value="${esc(S.iQ)}" aria-label="Search interactions">
+ <div class="chips">${[['','All'],['email','Emails'],['meeting','Meetings'],['call','Calls'],['note','Notes']].map(c=>`<button class="chip ${S.iF===c[0]?'on':''}" data-a="iF" data-id="${c[0]}">${c[1]}</button>`).join('')}</div>
+ <select class="sel" data-c="iAcc" aria-label="Account"><option value="">All accounts</option>${ACC.map(a=>`<option value="${a.id}" ${S.iAcc===a.id?'selected':''}>${esc(a.n)}</option>`).join('')}</select>
+ <select class="sel" data-c="iSort" aria-label="Sort"><option value="new">Newest first</option><option value="old" ${S.iSort==='old'?'selected':''}>Oldest first</option></select></div>
+ <section class="card">${L.map(intRow).join('')||'<div class="empty">No interactions match.</div>'}</section>`};
+function intDetail(n){
+ const its=ITEMS.filter(i=>i.src===n.id&&(live(i)||i.rv==='pending')&&!i.parent);
+ const sec=(h,arr)=>arr.length?`<div><span class="lbl">${h}</span><ul style="margin:0;padding-left:18px;display:grid;gap:4px">${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:'';
+ return `<button class="btn s g" data-a="intBack" style="margin-bottom:10px">${ic('back',15)} Interactions</button>
+ <div class="ph"><div><h1 style="font-size:26px">${esc(n.t)}</h1><p class="mut">${ic(tyIc[n.ty],14)} ${esc(acc(n.acc).n)} · ${esc(n.who)} · ${ago(n.d)}</p></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-a="markIrr" data-id="${n.id}">${n.irr?'Mark as relevant':'Mark as irrelevant'}</button><button class="btn" data-a="linkAcc">${ic('link',16)} Link to account</button><button class="btn p" data-a="studioFrom" data-id="${n.id}">${ic('mail',16)} Create follow-up draft</button></div></div>
+ ${n.noTx?`<section class="card pad" style="display:grid;gap:12px;justify-items:start"><div class="alert wa" style="width:100%">${ic('alert')}<span>The transcript for this call isn't available. Recording was off, so nothing could be extracted.</span></div><p class="mut">Add notes or upload a transcript and Copilot will extract actions from it.</p><button class="btn p" data-a="openQC">Add notes or transcript</button></section>`:`
+ <div class="grid2"><div class="stack">
+  <section class="card pad" style="display:grid;gap:14px"><div style="display:flex;gap:8px;align-items:center">${AI(11)}<h2 style="font-size:17px">Summary</h2><button class="btn s g" style="margin-left:auto" data-a="correct">${ic('edit',14)} Correct</button></div><p>${esc(n.sum)}</p>${sec('Customer requirements',n.req)}${sec('Decisions',n.dec)}${sec('Objections',n.obj)}${n.info?`<div class="alert in">${ic('check',16)}<span>Classified as information only. Thank-you notes and pleasantries don't create tasks.</span></div>`:''}</section>
+  <section class="card"><div class="secth"><h3>${n.ty==='email'?'Original email':'Transcript'}</h3><span class="sm mut">Select a sentence to turn it into an action</span></div>
+  <div style="padding:4px 20px 18px;display:grid;gap:4px">${n.body.map((l,ix)=>`<div><button class="sent" style="display:block;width:100%;text-align:left;border:0;background:${S.sel===n.id+ix?'var(--pale)':'none'};padding:8px 10px;border-radius:8px;cursor:pointer" data-a="pickSent" data-id="${ix}"><span class="sm b">${esc(l[0])}</span><br>${esc(l[1])}</button>${S.sel===n.id+ix?`<div style="display:flex;gap:8px;padding:6px 10px 10px;flex-wrap:wrap"><button class="btn s p" data-a="sentTo" data-id="t">${ic('plus',14,2.2)} Create task</button><button class="btn s" data-a="sentTo" data-id="c">Create commitment</button><span class="sm mut" style="align-self:center">The sentence stays attached as evidence.</span></div>`:''}</div>`).join('')}</div></section>
+ </div>
+ <section class="card"><div class="secth"><h3>Commitments & tasks from this ${n.ty}</h3></div>${its.map(i=>i.rv==='pending'?`<div class="row" data-a="goTasks" data-id="review"><span>${AI(9)}</span><div><div class="rt">${esc(i.title)}</div><div class="rm">Suggested · waiting for your review</div></div><span class="bdg in">Review</span></div>`:taskRow(i,{hov:false})).join('')||`<div class="empty">No actions extracted.<br><button class="btn s" style="margin-top:10px" data-a="extract">${ic('spark',14)} Extract tasks again</button></div>`}</section></div>`}`}
+
+/* copilot */
+V.copilot=()=>`<div class="ph"><div><h1>AI Copilot</h1><p class="mut">Ask about your customers, promises and priorities. Answers cite their sources.</p></div>${S.chat.length?`<button class="btn" data-a="newChat">New conversation</button>`:''}</div>
+ <div style="display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:20px;align-items:start" class="cop">
+ <section class="card" style="display:flex;flex-direction:column;min-height:560px">
+  <div id="chatlog" style="flex:1;padding:20px 24px;display:grid;gap:18px;align-content:start">${S.chat.length?S.chat.map(chatMsg).join(''):`<div style="padding:30px 0 10px;display:grid;gap:16px;justify-items:start">${AI(16)}<h2>What can I help you with, ${PPL[me()].n.split(' ')[0]}?</h2><div class="chips">${PROMPTS.map(p=>`<button class="chip" data-a="ask" data-id="${esc(p)}">${esc(p)}</button>`).join('')}</div></div>`}</div>
+  <form id="askf" style="border-top:1px solid var(--line);padding:14px 16px;display:flex;gap:8px;align-items:center"><button type="button" class="ib" data-a="voice" aria-label="Voice input (simulated)" title="Voice input">${ic('mic',19)}</button><input id="askq" class="inp" style="flex:1;height:42px" placeholder="Ask about a customer, a promise or your day" aria-label="Ask Copilot"><button class="btn p" type="submit">${ic('send',16)} Ask</button></form>
+ </section>
+ <aside class="card pad hidesm" style="display:grid;gap:10px"><h3>Recent questions</h3>${['What did I promise Meridian?','Prep me for the ABC Bank technical session','Who owns the egress cost model?'].map(q=>`<button class="btn s g" style="justify-content:flex-start;height:auto;padding:6px;text-align:left" data-a="ask" data-id="${q}">${esc(q)}</button>`).join('')}<p class="sm mut" style="border-top:1px solid var(--line);padding-top:10px">Copilot only answers from your connected sources. If it can't find something, it says so.</p></aside></div>`;
+const PROMPTS=['What needs my attention today?','What did I promise ABC Bank?','Show me overdue commitments.','Summarise my last interaction with ABC Bank.','Draft a follow-up for the technical demo.','Which accounts have had no recent activity?'];
+const srcChip=id=>{const n=intr(id);return n?`<button class="bdg in" style="cursor:pointer" data-a="openSrc" data-id="${id}">${ic(tyIc[n.ty],12)} ${esc(n.t)}</button>`:''};
+const itLink=i=>`<button style="border:0;background:none;padding:0;color:var(--blue);cursor:pointer;font-weight:500;text-align:left" data-a="openItem" data-id="${i.id}">${esc(i.title)}</button>`;
+function answer(q){const s=q.toLowerCase();const L=ITEMS.filter(live);
+ if(/attention|today|priorit/.test(s)&&!/reorg/.test(s)){const it=L.filter(i=>i.owner===me()&&i.st!=='done'&&i.due!=null&&i.due<=0).sort((a,b)=>a.due-b.due);
+  return {t:`${it.length} things need you today, most urgent first:`,list:it.map(i=>`${itLink(i)} · ${acc(i.acc).n} · ${i.due<0?`<b style="color:var(--crit)">${-i.due} days overdue</b>`:'due today'}`),src:[...new Set(it.map(i=>i.src).filter(x=>intr(x)))],acts:[['Open my tasks','goTasks','today']]}}
+ if(/promis/.test(s)){const m=ACC.find(a=>s.includes(a.n.toLowerCase().split(' ')[0]));if(!m)return {t:'Which customer do you mean? I can check ABC Bank, Meridian Trust Bank, Harbor Mutual, Northgate or Crestline.'};
+  const cs=L.filter(i=>i.k==='c'&&i.acc===m.id);if(!cs.length)return {t:`I couldn't find any commitments to ${m.n} in your connected sources.`};
+  return {t:`You've made ${cs.length} commitment${cs.length>1?'s':''} to ${m.n}:`,list:cs.map(c=>`${itLink(c)}: ${c.st==='done'?'done':c.due==null?'no deadline set':c.due<0?`<b style="color:var(--crit)">${-c.due} days overdue</b>`:'due '+(c.due<=1?fd(c.due).toLowerCase():fd(c.due))}<div class="quote sm" style="margin-top:4px">"${esc(c.ev||'')}"</div>`),src:[...new Set(cs.map(c=>c.src))]}}
+ if(/overdue/.test(s)){const cs=L.filter(i=>i.k==='c'&&i.st!=='done'&&i.due!=null&&i.due<0);return cs.length?{t:`${cs.length} commitment${cs.length>1?'s are':' is'} overdue:`,list:cs.map(c=>`${itLink(c)} · ${acc(c.acc).n} · ${-c.due} days late · ${prog(c)[0]}/${prog(c)[1]} tasks done`),src:cs.map(c=>c.src),acts:[['Draft an update to the customer','studioType','summary']]}:{t:'No commitments are overdue right now.'}}
+ if(/summar|last interaction/.test(s)){const m=ACC.find(a=>s.includes(a.n.toLowerCase().split(' ')[0]))||acc('abc');const n=INT.filter(i=>i.acc===m.id).sort((a,b)=>b.d-a.d)[0];return {t:`Your last interaction with ${m.n} was <b>${esc(n.t)}</b> (${ago(n.d).toLowerCase()}). ${esc(n.sum)}`,src:[n.id],acts:[['Create follow-up draft','studioFromI',n.id]]}}
+ if(/draft|follow-up for|email/.test(s))return {t:'I drafted a scheduling email to Daniel Okafor for the technical discussion, using Priya\'s request and the meeting notes. It proposes three slots and introduces Jordan Patel.',src:['I1','I2'],acts:[['Open draft in Follow-up Studio','studioType','schedule']]};
+ if(/no recent|inactive|activity/.test(s)){const r=ACC.filter(a=>a.id!=='northgate-ins').map(a=>[a,Math.max(...INT.filter(i=>i.acc===a.id).map(i=>i.d),-60)]).filter(x=>x[1]<=-7);
+  return {t:'Accounts with no logged interaction in the last 7 days:',list:r.map(([a,d])=>`<button style="border:0;background:none;padding:0;color:var(--blue);cursor:pointer;font-weight:500" data-a="openAcc" data-id="${a.id}">${esc(a.n)}</button> · ${d<=-60?'no interactions captured':`last activity ${-d} days ago`}`),src:['I8']}}
+ if(/reorg|order|plan my day/.test(s)){const it=L.filter(i=>i.owner===me()&&i.st!=='done'&&i.due!=null&&i.due<=1).sort((a,b)=>(b.pri==='High')-(a.pri==='High')||a.due-b.due).slice(0,5);
+  return {t:'Suggested order for today. Overdue customer promises first, then what unblocks today\'s proposal:',list:it.map((i,ix)=>`${ix+1}. ${itLink(i)} <span class="mut sm">(${i.due<0?'customer is waiting':i.due===0?'due today':'unblocks tomorrow'})</span>`),acts:[['Pin this order to Today\'s focus','pinOrder','x']]}}
+ if(/egress|owner/.test(s))return {t:'"Model egress costs for ABC Bank volumes" has no confirmed owner. In the security review Alex said "someone on our side" would do it, and Jordan also discussed it. It\'s waiting in your review queue.',src:['I2'],acts:[['Review the suggestion','goTasks','review']]};
+ return {t:`I couldn't find anything about that in your connected email, meetings or CRM, so I won't guess. Try asking about a customer, a commitment or your day.`}}
+function chatMsg(m){if(m.u)return `<div style="justify-self:end;max-width:80%;background:var(--pale);border-radius:12px 12px 2px 12px;padding:10px 14px">${esc(m.u)}</div>`;
+ if(m.load)return `<div style="display:flex;gap:10px">${AI(12)}<div style="flex:1;display:grid;gap:8px;max-width:420px"><span class="sm mut">Searching email, meetings and CRM…</span><div class="sk"></div><div class="sk" style="width:70%"></div></div></div>`;
+ const a=m.a;return `<div style="display:flex;gap:10px;align-items:flex-start">${AI(12)}<div style="flex:1;display:grid;gap:10px"><p>${a.t}</p>${a.list?`<ul style="margin:0;padding-left:18px;display:grid;gap:8px">${a.list.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}
+ ${a.src&&a.src.length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="sm mut">Sources</span>${a.src.map(srcChip).join('')}</div>`:''}
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${(a.acts||[]).map(x=>`<button class="btn s" data-a="${x[1]}" data-id="${esc(x[2])}">${esc(x[0])}</button>`).join('')}${a.list?`<button class="btn s g" data-a="chatTask" data-id="${esc(m.q)}">${ic('plus',14,2.2)} Convert to task</button>`:''}</div></div></div>`}
+
+/* team */
+V.team=()=>{
+ const reps=['alex','jordan','riya','tom'];const extra={alex:[0,0],jordan:[6,0],riya:[9,3],tom:[5,1]};
+ const mx=16;const st=reps.filter(r=>!S.tmF||S.tmF===r).map(r=>{const L=ITEMS.filter(i=>live(i)&&i.owner===r&&i.st!=='done');const o=L.length+extra[r][0];const ov=L.filter(i=>i.due!=null&&i.due<0).length+extra[r][1];const dn=ITEMS.filter(i=>live(i)&&i.owner===r&&i.st==='done').length+(r==='alex'?6:4);return {r,o,ov,dn}});
+ const AL=[{id:'A1',k:'Important commitment overdue',t:`ABC Bank: SOC 2 report and residency summary are ${-byId('C3').due} days late`,why:['Promised by Alex in the security review on '+D(-5).toLocaleDateString('en-GB',{day:'numeric',month:'short'}),`${prog(byId('C3'))[0]} of 2 tasks done; residency summary owned by Jordan`,'Customer said the board needs it before approval','Deal: $1.8M ARR, Proposal stage'],it:'C3',src:'I2',done:byId('C3').st==='done'},
+ {id:'A2',k:'Customer request without an owner',t:'Egress cost model for ABC Bank has no owner',why:['Raised by Daniel Okafor as an objection','"Someone on our side" was the only commitment made'],it:'T11',src:'I2',done:!!byId('T11').owner&&byId('T11').rv==='approved'},
+ {id:'A3',k:'Repeatedly postponed follow-up',t:'Northgate pilot follow-up rescheduled 3 times by Riya',why:['Rescheduled on 3 separate days','No customer contact in 9 days','Pilot opportunity at risk of stalling'],src:'I8'},
+ {id:'A4',k:'Deal with unresolved critical actions',t:'Meridian: migration timeline due before stage change',why:['Promised at the QBR','Opportunity can\'t move to Commit until it\'s sent'],it:'C5',src:'I5'}].filter(a=>!S.dismissed.includes(a.id)&&!a.done);
+ return `<div class="ph"><div><h1>Team Overview</h1><p class="mut">Commitment status across your team, without asking anyone for an update.</p></div><select class="sel" data-c="tmF" aria-label="Filter by team member"><option value="">All team members</option>${reps.map(r=>`<option value="${r}" ${S.tmF===r?'selected':''}>${PPL[r].n}</option>`).join('')}</select></div>
+ <div class="grid2"><div class="stack">
+ <section class="card"><div class="secth"><h3>Manager intervention alerts <span class="bdg cr">${AL.length}</span></h3><span class="sm mut">Each alert shows the evidence behind it</span></div>
+ ${AL.map(a=>`<div style="padding:16px 20px;border-top:1px solid var(--line);display:grid;gap:10px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="bdg cr">${ic('flag',12,2)} ${esc(a.k)}</span></div><h3>${esc(a.t)}</h3><ul class="sm" style="margin:0;padding-left:18px;display:grid;gap:2px">${a.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${a.it?`<button class="btn s" data-a="openItem" data-id="${a.it}">Open</button>`:''}${a.it?`<label class="sm mut" style="display:flex;gap:6px;align-items:center">Reassign <select class="sel" style="height:32px" data-c="reassign" data-id="${a.it}"><option value="">Choose…</option>${['alex','jordan','riya','tom'].map(r=>`<option value="${r}">${PPL[r].n}</option>`).join('')}</select></label>`:''}<button class="btn s" data-a="mgrComment" data-id="${a.it||''}">Add comment</button>${srcChip(a.src)}<button class="btn s g" data-a="dismissAlert" data-id="${a.id}">Mark reviewed</button></div></div>`).join('')||`<div class="empty">${ic('check',28,2)}<p>No alerts need you right now.</p></div>`}</section></div>
+ <div class="stack"><section class="card"><div class="secth"><h3>Team workload</h3><span class="sm mut">Open · overdue</span></div>${st.map(x=>`<button class="row" style="grid-template-columns:32px 1fr auto;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left" data-a="tmF" data-id="${x.r}"><span class="av">${ini(x.r)}</span><div><div class="rt">${PPL[x.r].n}</div><div class="bar" style="margin-top:6px" aria-hidden="true"><i style="width:${Math.min(100,(x.o-x.ov)/mx*100)}%;background:var(--blue)"></i><i style="width:${x.ov/mx*100}%;background:var(--crit)"></i></div><div class="rm">${x.dn} completed this week</div></div><span class="sm"><b>${x.o}</b> · <span style="color:${x.ov?'var(--crit)':'inherit'}">${x.ov} overdue</span></span></button>`).join('')}</section>
+ <section class="card"><div class="secth"><h3>At-risk accounts</h3></div>${ACC.filter(a=>a.risk!=='On track').map(a=>`<div class="row" style="grid-template-columns:1fr auto" data-a="openAcc" data-id="${a.id}"><div><div class="rt">${esc(a.n)}</div><div class="rm">${esc(PPL[a.owner].n)} · ${esc(a.next)}</div></div><span class="bdg ${a.risk==='At risk'?'cr':'wa'}">${esc(a.risk)}</span></div>`).join('')}</section></div></div>`};
+
+/* notifications */
+V.notifications=()=>{const cats=['Manager escalation','Overdue','Due today','Customer response','New commitment detected','Follow-up suggested','Task assigned'];
+ const vis=NOTE.filter(n=>!n.snz);const sn=NOTE.filter(n=>n.snz);
+ return `<div class="ph"><div><h1>Notifications</h1><p class="mut">Only what needs you. Routine updates go into the daily briefing.</p></div><div style="display:flex;gap:8px"><button class="btn" data-a="readAll">Mark all as read</button><button class="btn g" data-a="goSet" data-id="notifications">${ic('gear',16)} Preferences</button></div></div>
+ <section class="card">${cats.map(c=>{const L=vis.filter(n=>n.cat===c);return L.length?`<div style="padding:12px 20px 4px;font-size:12.5px;font-weight:600;color:var(--mut);border-top:1px solid var(--line)">${c}</div>${L.map(n=>`<div class="row" style="grid-template-columns:10px 1fr auto;border-top:0" data-a="openNote" data-id="${n.id}"><span style="width:8px;height:8px;border-radius:50%;background:${n.read?'transparent':'var(--blue)'}" aria-label="${n.read?'':'Unread'}"></span><div><div class="rt" style="white-space:normal;font-weight:${n.read?400:600}">${esc(n.t)}</div><div class="rm">${esc(acc(n.acc).n)} · ${esc(n.d)}</div></div><div class="rr"><button class="btn s g" data-a="noteRead" data-id="${n.id}">${n.read?'Mark unread':'Mark read'}</button><button class="btn s g" data-a="noteSnz" data-id="${n.id}">${ic('snooze',14)} Snooze</button></div></div>`).join('')}`:''}).join('')||'<div class="empty">You\'re all caught up.</div>'}</section>
+ ${sn.length?`<p class="sm mut" style="margin-top:12px">${sn.length} snoozed until tomorrow 9:00 · <button class="btn s g" data-a="unsnzAll">Show now</button></p>`:''}`};
+
+/* settings */
+V.settings=()=>{const t=S.stTab;const tabs=[['profile','Profile'],['apps','Connected apps'],['automation','Automation'],['notifications','Notifications'],['ai','AI permissions & privacy'],['team','Team & roles']];
+ const tog=(k,obj='auto')=>`<button class="tog ${S[obj][k]?'on':''}" role="switch" aria-checked="${!!S[obj][k]}" data-a="tog" data-id="${obj}.${k}" aria-label="Toggle"></button>`;
+ let b='';
+ if(t==='profile')b=`<section class="card pad" style="display:grid;gap:14px;max-width:560px">${[['Name',PPL[me()].n],['Work email',me()+'@nimbuscloud.example'],['Role',PPL[me()].r],['Organisation','Nimbus Cloud']].map(x=>`<label><span class="lbl">${x[0]}</span><input class="inp" style="width:100%" value="${esc(x[1])}"></label>`).join('')}<button class="btn p" style="justify-self:start" data-a="toastSave">Save</button></section>`;
+ if(t==='apps')b=`<p class="sim" style="margin-bottom:12px">${ic('alert',13)} Simulated in this prototype: no real accounts are accessed</p><section class="card">${INTEG.map(g=>{const s=S.int[g.id];return `<div class="setrow"><div style="display:flex;gap:12px;align-items:center"><span class="mark" style="background:${g.c};color:#fff;font-weight:700">${g.l}</span><div><div class="b">${g.n} <span class="mut sm">${g.p}</span></div><div class="sm mut">${s==='on'?`Connected · last sync ${g.id==='crm'?'12':'3'} min ago`:s==='busy'?'Authorising…':'Not connected'}</div></div></div>${s==='on'?`<button class="btn s d" data-a="disc" data-id="${g.id}">Disconnect</button>`:`<button class="btn s p" data-a="conn" data-id="${g.id}" ${s==='busy'?'disabled':''}>Connect</button>`}</div>`}).join('')}</section>`;
+ if(t==='automation')b=`<section class="card">${[['detect','Auto-detect commitments','Scan new emails and meetings for promises and requests.'],['autoCreate','Create high-confidence tasks automatically','Only clear, low-risk items. Everything else still waits for review.'],['deadlines','Suggest task deadlines','Only when a date or timeframe is stated. Never invented.'],['drafts','Generate email drafts','Drafts are saved, never sent on their own.'],['autoSend','Send emails automatically','Off by default. Requires explicit confirmation to turn on.'],['briefing','Send daily briefing','Each weekday at 8:00.']].map(x=>`<div class="setrow"><div><div class="b">${x[1]}${x[0]==='autoSend'?` <span class="bdg ${S.auto.autoSend?'cr':''}">${S.auto.autoSend?'On':'Off by default'}</span>`:''}</div><div class="sm mut">${x[2]}</div></div>${tog(x[0])}</div>`).join('')}
+ <div class="setrow"><div><div class="b">Escalate overdue commitments</div><div class="sm mut">Notify your manager when a High priority commitment is late by…</div></div><select class="sel" data-c="esc"><option value="1" ${S.auto.escalate==='1'?'selected':''}>1 day</option><option value="2" ${S.auto.escalate==='2'?'selected':''}>2 days</option><option value="5" ${S.auto.escalate==='5'?'selected':''}>5 days</option><option value="0" ${S.auto.escalate==='0'?'selected':''}>Never</option></select></div></section>`;
+ if(t==='notifications')b=`<section class="card"><div class="setrow"><div><div class="b">Group routine updates into the daily summary</div><div class="sm mut">Interrupt only for overdue items, escalations and customer replies.</div></div>${tog('summary','nPref')}</div>${['Due today','Overdue','Customer response received','New commitment detected','Follow-up suggested','Task assigned','Manager escalation'].map((c,ix)=>`<div class="setrow"><span>${c}</span><select class="sel"><option>${ix<3||ix===6?'Notify immediately':'Daily summary'}</option><option>Notify immediately</option><option>Daily summary</option><option>Off</option></select></div>`).join('')}</section>`;
+ if(t==='ai')b=`<section class="card">${[['Read','Customer email threads, meeting transcripts and CRM records from connected apps. Personal and internal-only threads are skipped.'],['Store','Extracted commitments, summaries and Account Memory, each linked to its source. Raw emails stay in your email provider.'],['Process','Extraction runs when new interactions arrive. You can re-run or correct any result.'],['Share','Nothing is shared outside your workspace. Managers see commitment status, not email content.']].map(x=>`<div class="setrow"><div><div class="b">${x[0]}</div><div class="sm mut">${x[1]}</div></div></div>`).join('')}<div class="setrow"><div><div class="b">Excluded domains</div><div class="sm mut">Emails to or from these domains are never read.</div></div><input class="inp" value="nimbuscloud.example, gmail.com" aria-label="Excluded domains"></div><div class="setrow"><div><div class="b">Keep extracted data for</div></div><select class="sel"><option>12 months</option><option>24 months</option><option>Until deleted</option></select></div></section>`;
+ if(t==='team')b=`<section class="card">${Object.entries(PPL).map(([k,p])=>`<div class="setrow"><div style="display:flex;gap:10px;align-items:center"><span class="av">${ini(k)}</span><div><div class="b">${p.n}</div><div class="sm mut">${p.r}</div></div></div><select class="sel" aria-label="Access for ${p.n}"><option>${k==='maya'?'Manager: sees team overview':'Member'}</option><option>Member</option><option>Manager: sees team overview</option><option>Admin</option></select></div>`).join('')}</section>
+ <section class="card pad" style="margin-top:16px;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><div class="b">Restart onboarding</div><div class="sm mut">Walk through setup again with the sample data.</div></div><button class="btn" data-a="restart">Restart</button></section>`;
+ return `<div class="ph"><h1>Settings</h1></div><div class="tabs">${tabs.map(x=>`<button class="tab ${t===x[0]?'on':''}" data-a="stTab" data-id="${x[0]}">${x[1]}</button>`).join('')}</div>${b}`};
+
+/* ---------- drawer ---------- */
+function renderDrawer(){const d=S.drawer;const el=$('#drawer');
+ el.classList.toggle('on',!!d);$('#scrim').classList.toggle('on',!!d);if(!d)return;
+ if(d.t==='item'){const i=byId(d.id);if(!i)return;const a=acc(i.acc);const par=i.parent?byId(i.parent):null;const s=intr(i.src);const k=i.k==='c'?kids(i):[];
+  el.innerHTML=`<div class="dh"><button class="chk ${i.st==='done'?'on':''}" style="margin-top:4px" data-a="toggleDone" data-id="${i.id}" aria-label="Toggle complete">${i.st==='done'?ic('check',13,3):''}</button><div style="flex:1"><div style="display:flex;gap:6px;margin-bottom:6px">${kindB(i)}${priB(i.pri)}${dueB(i)}</div><h2>${esc(i.title)}</h2><p class="sm mut" style="margin-top:4px">${esc(a?.n||'')}</p></div><button class="ib" data-a="closeDrawer" aria-label="Close">${ic('x',20)}</button></div>
+  <div class="db">${i.desc?`<p>${esc(i.desc)}</p>`:''}
+  <div class="kv"><span>Owner</span><select class="sel" data-c="dOwner" data-id="${i.id}">${Object.keys(PPL).map(o=>`<option value="${o}" ${i.owner===o?'selected':''}>${PPL[o].n}</option>`).join('')}</select>
+  <span>Deadline</span><span style="display:flex;gap:6px;flex-wrap:wrap"><input type="date" class="inp" value="${i.due!=null?D(i.due).toLocaleDateString('en-CA'):''}" data-c="setDate" data-id="${i.id}" aria-label="Deadline">${i.dueNote?`<span class="sm mut">${esc(i.dueNote)}</span>`:''}</span>
+  <span>Status</span><span>${i.st==='done'?'Completed':i.due!=null&&i.due<0?'Overdue':'Open'}</span>
+  ${par?`<span>Commitment</span><span><button style="border:0;background:none;padding:0;color:var(--blue);cursor:pointer;text-align:left" data-a="openItem" data-id="${par.id}">${esc(par.title)}</button></span>`:''}</div>
+  ${i.k==='c'?`<div><span class="lbl">Tasks to fulfil this commitment · ${prog(i)[0]}/${prog(i)[1]}</span>${k.map(t=>`<div style="display:flex;gap:8px;align-items:center;padding:6px 0" class="${t.st==='done'?'done':''}"><button class="chk ${t.st==='done'?'on':''}" style="width:18px;height:18px" data-a="toggleDone" data-id="${t.id}" aria-label="Toggle ${esc(t.title)}">${t.st==='done'?ic('check',11,3):''}</button><button class="rt" style="border:0;background:none;padding:0;cursor:pointer;flex:1;text-align:left" data-a="openItem" data-id="${t.id}">${esc(t.title)}</button>${dueB(t)}</div>`).join('')}<button class="btn s g" style="margin-top:4px" data-a="depTask" data-id="${i.id}">${ic('plus',14,2.2)} Add task</button></div>`:''}
+  ${s||i.ev||(par&&par.ev)?`<div><span class="lbl">Source</span><div class="quote">${s?`<div class="sm mut" style="margin-bottom:4px">${ic(tyIc[s.ty],13)} ${esc(s.t)} · ${ago(s.d)}</div>`:''}"<mark>${esc(i.ev||par?.ev||'')}</mark>"</div>${s?`<button class="btn s g" style="margin-top:6px" data-a="openSrc" data-id="${s.id}">${ic('eye',14)} Open source interaction</button>`:''}</div>`:''}
+  ${i.why||par?.why?`<div><span class="lbl">${AI(9)} Why Copilot suggested this</span><p class="sm">${esc(i.why||par.why)}</p></div>`:''}
+  <div><span class="lbl">Activity</span><div class="hist">${i.hist.map(h=>`<div><span><span class="mut">${esc(h[0])}</span> · ${esc(h[1])}</span></div>`).join('')}${i.cm.map(c=>`<div><span><b>${esc(PPL[me()].n)}</b>: ${esc(c)}</span></div>`).join('')}</div>
+  <form data-f="comment" data-id="${i.id}" style="display:flex;gap:8px;margin-top:10px"><input class="inp" style="flex:1" name="c" placeholder="Add a comment" aria-label="Comment"><button class="btn s" type="submit">Post</button></form></div></div>
+  <div class="df">${i.st!=='done'?`<button class="btn p" data-a="toggleDone" data-id="${i.id}">${ic('check',16,2.2)} Complete</button><button class="btn" data-a="resch" data-id="${i.id}">Reschedule +1 day</button>`:''}${i.k==='t'?`<button class="btn" data-a="depTask" data-id="${i.id}">Create dependent task</button>`:''}${i.acc==='abc'?`<button class="btn" data-a="studioItem" data-id="${i.id}">${ic('mail',16)} Draft related email</button>`:''}</div>`}
+ if(d.t==='src'){const n=intr(d.id);const ev=d.ev?byId(d.ev)?.ev:null;
+  el.innerHTML=`<div class="dh"><div style="flex:1"><span class="bdg" style="text-transform:capitalize">${ic(tyIc[n.ty],12)} ${n.ty}</span><h2 style="margin-top:6px">${esc(n.t)}</h2><p class="sm mut">${esc(n.who)} · ${ago(n.d)}</p></div><button class="ib" data-a="closeDrawer" aria-label="Close">${ic('x',20)}</button></div>
+  <div class="db">${n.sum?`<div class="quote"><span class="lbl">${AI(9)} Summary</span>${esc(n.sum)}</div>`:''}${n.noTx?'<div class="alert wa">'+ic('alert')+'Transcript unavailable for this call.</div>':''}
+  <div style="display:grid;gap:10px">${n.body.map(l=>`<div><div class="sm b">${esc(l[0])}</div><p>${ev&&l[1]===ev?`<mark style="background:var(--lime);padding:1px 3px;border-radius:3px">${esc(l[1])}</mark>`:esc(l[1])}</p></div>`).join('')}</div></div>
+  <div class="df"><button class="btn" data-a="openInt" data-id="${n.id}">Open full interaction ${ic('arrow',14)}</button></div>`}
+ if(d.t==='person'){}
+ setTimeout(()=>el.querySelector('.ib')?.focus(),50)}
+
+/* ---------- modals ---------- */
+function modal(html){$('#modal').innerHTML=html?`<div class="modal" data-a="modalBg"><div class="mbox" role="dialog" aria-modal="true">${html}</div></div>`:'';if(html)setTimeout(()=>$('#modal').querySelector('textarea,input,button.p')?.focus(),30)}
+function qcModal(){const q=S.qc;
+ modal(`<div class="mh"><div><h2>Quick Capture</h2><p class="mut sm" style="margin-top:4px">Add a task, paste notes or tell Copilot what happened.</p></div><button class="ib" data-a="closeModal" aria-label="Close">${ic('x',20)}</button></div>
+ <div class="mb">${q.res?`<div style="display:flex;gap:8px;align-items:center">${AI(11)}<h3>Copilot found ${q.res.length} possible action${q.res.length>1?'s':''}</h3><span class="bdg in">New</span></div>
+ ${q.res.map((r,ix)=>`<div class="card" style="padding:14px 16px;display:grid;gap:8px;${r.ok?'border-color:var(--ok)':''}"><div style="display:flex;gap:8px;align-items:center"><input class="inp" style="flex:1;font-weight:600" value="${esc(r.title)}" data-c="qcT" data-id="${ix}" aria-label="Task title">${r.ok?`<span class="bdg ok">${ic('check',12,2.4)} Added</span>`:''}</div>
+ <div class="rm">${r.k==='c'?'<span class="bdg in">Commitment</span>':'<span class="bdg">Task</span>'}<span>${esc(acc(r.acc)?.n||'No account matched')}${r.accInf?' (from earlier in the note)':''}</span><span>· ${esc(PPL[r.owner].n)}</span><span>· ${r.due==null?'No deadline mentioned':fd(r.due)+(r.dn?` (${esc(r.dn)})`:'')}</span>${priB(r.pri)}</div>
+ ${r.ok?'':`<div style="display:flex;gap:8px"><button class="btn s p" data-a="qcOk" data-id="${ix}">Approve</button><button class="btn s" data-a="qcNo" data-id="${ix}">Dismiss</button></div>`}</div>`).join('')}`:`
+ <textarea id="qct" rows="5" placeholder="Describe what needs to happen…" aria-label="Notes">${esc(q.text)}</textarea>
+ ${q.err?`<div class="alert cr">${ic('alert',16)}<span>${esc(q.err)}</span></div>`:''}${q.listen?`<div class="alert in">${ic('mic',16)}<span>Listening… (simulated voice input)</span></div>`:''}
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn s" data-a="qcVoice">${ic('mic',15)} Voice</button><label class="btn s" style="cursor:pointer">${ic('up',15)} Upload transcript<input type="file" accept=".txt,.vtt,.md,.csv" hidden data-c="qcFile"></label><button class="btn s g" data-a="qcSample">Use example</button></div>
+ <div class="quote sm"><b>Copilot will identify</b> the task, customer, suggested owner, deadline (only if stated), priority and related commitment. You review everything before it's added.</div>`}</div>
+ <div class="mf">${q.res?`<button class="btn" data-a="qcBack">Back</button><button class="btn p" data-a="qcAll">${q.res.every(r=>r.ok)?'Done':'Approve all'}</button>`:`<span class="sm mut" style="margin-right:auto;align-self:center">Manual entry: just type one task.</span><button class="btn p" data-a="qcGen" ${q.busy?'disabled':''}>${q.busy?'Reading…':ic('spark',16)+' Generate actions'}</button>`}</div>`)}
+function parse(text){const clauses=text.split(/\.\s+|\n+|;\s*|,?\s+and\s+(?=(?:arrange|schedule|send|share|book|set|ask|follow|prepare|update|get|call|email|review|draft)\b)/i).map(x=>x.trim().replace(/\.$/,'')).filter(x=>x.split(/\s+/).length>=3);
+ const days=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];let last=null;
+ return clauses.map(c=>{let s=c,due=null,dn='';const l=c.toLowerCase();
+  const m=l.match(/\bby (monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/);
+  if(m){const t=days.indexOf(m[1]);let n=(t-D(0).getDay()+7)%7;due=n;dn='by '+m[1][0].toUpperCase()+m[1].slice(1);s=s.replace(new RegExp('\\s*by '+m[1],'i'),'')}
+  else if(/\b(today|eod|end of day)\b/.test(l)){due=0;s=s.replace(/\s*(by )?(today|eod|end of day)/i,'')}
+  else if(/\btomorrow\b/.test(l)){due=1;s=s.replace(/\s*(by )?tomorrow/i,'')}
+  else if(/\bnext week\b/.test(l)){due=(8-D(0).getDay())%7||7;dn='next week, suggested';s=s.replace(/\s*next week/i,'')}
+  let a=ACC.find(x=>l.includes(x.n.toLowerCase())||l.includes(x.n.toLowerCase().split(' ')[0]+' '))?.id||null,inf=false;
+  if(!a&&last){a=last;inf=true}if(a)last=a;
+  const who=Object.keys(PPL).find(k=>k!=='alex'&&new RegExp('\\b'+PPL[k].n.split(' ')[0]+'\\b','i').test(c))||'alex';
+  const k=/\b(send|share|provide|deliver|arrange|schedule)\b/i.test(c)&&a?'c':'t';
+  s=s.replace(/^(i need to|we need to|need to|remember to|please)\s+/i,'');s=s[0].toUpperCase()+s.slice(1);
+  return {title:s,acc:a,accInf:inf,owner:who,due,dn,pri:due!=null&&due<=2?'High':'Medium',k,ok:false}})}
+
+/* ---------- onboarding ---------- */
+function renderOnb(){const o=$('#onb');if(S.onb==null){o.innerHTML='';return}
+ const step=S.onb;const steps=['Welcome','About you','Connect tools','Choose data','Scan','Review','Ready'];
+ const wrap=(inner,w=760)=>`<div style="position:fixed;inset:0;background:var(--bg);z-index:50;overflow:auto"><div style="max-width:${w}px;margin:0 auto;padding:36px 24px 60px">
+ <div style="display:flex;align-items:center;gap:10px;margin-bottom:28px"><span class="mark">${ic('check',18,2.6)}</span><b style="font:800 14px Manrope,Inter,sans-serif">FOLLOW-UP COPILOT</b>${step>0&&step<6?`<span class="sm mut" style="margin-left:auto">Step ${step} of 5 · ${steps[step]}</span>`:''}</div>
+ ${step>0&&step<6?`<div class="bar" style="margin-bottom:28px" aria-hidden="true"><i style="width:${step/5*100}%;background:var(--blue)"></i></div>`:''}${inner}</div></div>`;
+ let h='';
+ if(step===0)h=wrap(`<div class="card" style="padding:48px;display:grid;gap:20px;justify-items:start"><span class="bdg ai">${ic('spark',12)} Commitment-first sales workspace</span><h1 style="font-size:34px;max-width:560px">Turn customer conversations into kept promises.</h1>
+ <p class="mut" style="font-size:16px;max-width:560px">Connect your email, calendar and CRM. Copilot finds what you promised, what customers asked for and what's overdue, so you start with a ready-made action list instead of typing one in.</p>
+ <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%">${[['mail','Reads conversations','Emails, meetings, calls'],['check','Extracts commitments','With owners and evidence'],['send','Drafts follow-ups','You approve every send']].map(x=>`<div style="background:var(--bg);border-radius:10px;padding:14px">${ic(x[0],20)}<div class="b" style="margin-top:8px">${x[1]}</div><div class="sm mut">${x[2]}</div></div>`).join('')}</div>
+ <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn p" data-a="onbGo" data-id="1">Set up my workspace ${ic('arrow',16)}</button><button class="btn" data-a="demo">Explore demo workspace</button></div><p class="sm mut">Prototype with fictional sample data: Nimbus Cloud selling to ABC Bank.</p></div>`);
+ if(step===1)h=wrap(`<h1>Welcome. A few details first.</h1><p class="mut" style="margin:8px 0 24px">Used to recognise your own promises in conversations.</p><form class="card pad" style="display:grid;gap:14px" data-f="profile">
+ ${[['Name','Alex Morgan'],['Work email','alex@nimbuscloud.example'],['Organisation','Nimbus Cloud']].map(x=>`<label><span class="lbl">${x[0]}</span><input class="inp" style="width:100%" value="${x[1]}" required></label>`).join('')}
+ <label><span class="lbl">Role</span><select class="sel" style="width:100%"><option>Enterprise Account Executive</option><option>Sales Development Rep</option><option>Account Manager</option><option>Sales Manager</option></select></label>
+ <div style="display:flex;justify-content:space-between"><button type="button" class="btn g" data-a="onbGo" data-id="0">Back</button><button class="btn p" type="submit">Continue</button></div></form>`);
+ if(step===2){const n=Object.values(S.int).filter(x=>x==='on').length;
+  h=wrap(`<h1>Connect your work tools</h1><p class="mut" style="margin:8px 0 12px">Copilot learns from the tools you already use. You can disconnect any of them later.</p><p class="sim" style="margin-bottom:20px">${ic('alert',13)} Simulated sign-in: nothing leaves this prototype</p>
+  <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px">${INTEG.map(g=>{const s=S.int[g.id];return `<div class="card pad" style="display:grid;gap:10px;${s==='on'?'border-color:var(--ok)':''}"><div style="display:flex;gap:10px;align-items:center"><span class="mark" style="background:${g.c};color:#fff;font-weight:700">${g.l}</span><div><div class="b">${g.n}</div><div class="sm mut">${g.p}</div></div>${s==='on'?`<span class="bdg ok" style="margin-left:auto">${ic('check',12,2.4)} Connected</span>`:''}</div><p class="sm"><span class="mut">Accesses:</span> ${g.r}</p>
+  ${s==='on'?`<div style="display:flex;justify-content:space-between;align-items:center"><span class="sm mut">${ic('lock',13)} Read-only · Synced just now</span><button class="btn s g d" data-a="disc" data-id="${g.id}">Disconnect</button></div>`:`<button class="btn ${s==='busy'?'':'p'}" data-a="conn" data-id="${g.id}" ${s==='busy'?'disabled':''}>${s==='busy'?'Waiting for authorisation…':'Connect'}</button>`}</div>`}).join('')}</div>
+  <div style="display:flex;justify-content:space-between;margin-top:24px;align-items:center"><button class="btn g" data-a="onbGo" data-id="1">Back</button><span class="sm mut">${n} of 4 connected</span><button class="btn p" data-a="onbGo" data-id="3" ${n?'':'disabled'}>Continue</button></div>`)}
+ if(step===3){const d=S.data;const ck=(k,l,s)=>`<label class="setrow" style="cursor:pointer;justify-content:flex-start"><input type="checkbox" ${d[k]?'checked':''} data-c="dat" data-id="${k}" style="width:18px;height:18px;accent-color:var(--blue)"><div><div class="b">${l}</div><div class="sm mut">${s}</div></div></label>`;
+  h=wrap(`<h1>Choose what to import</h1><p class="mut" style="margin:8px 0 24px">Only customer-facing work is scanned. You stay in control of scope and privacy.</p>
+  <section class="card">${S.int.mail==='on'?ck('emails','Recent customer emails','Threads with external customer domains'):''}${S.int.cal==='on'||S.int.meet==='on'?ck('meetings','Past and upcoming customer meetings','Including transcripts where recording was on'):''}${S.int.crm==='on'?ck('accounts','Customer accounts and contacts','From your CRM')+ck('opps','Open opportunities','Stage, value and close date')+ck('crmTasks','Existing CRM tasks','Checked for duplicates before import'):''}
+  <div class="setrow"><div><div class="b">Date range</div><div class="sm mut">How far back to look</div></div><div class="chips">${[30,90].map(r=>`<button class="chip ${d.range===r?'on':''}" data-a="range" data-id="${r}">Last ${r} days</button>`).join('')}</div></div>
+  <label class="setrow" style="cursor:pointer;justify-content:flex-start"><input type="checkbox" ${d.skipInternal?'checked':''} data-c="dat" data-id="skipInternal" style="width:18px;height:18px;accent-color:var(--blue)"><div><div class="b">Skip personal and internal-only conversations</div><div class="sm mut">Calendar events without customers and emails between colleagues are ignored</div></div></label></section>
+  <div style="display:flex;justify-content:space-between;margin-top:24px"><button class="btn g" data-a="onbGo" data-id="2">Back</button><button class="btn p" data-a="scan">Start scan</button></div>`)}
+ if(step===4){const ph=['Connecting your data','Finding customer interactions','Matching interactions to accounts','Extracting commitments','Detecting deadlines','Preparing suggested tasks'];const res=['3 sources ready',`46 customer interactions in the last ${S.data.range} days`,'5 accounts matched · 1 needs your help','8 possible commitments and tasks','5 deadlines found · 2 without a date','1 possible duplicate · 12 messages need no action'];
+  h=wrap(`<h1>Copilot is reading your recent work</h1><p class="mut" style="margin:8px 0 24px">This usually takes a minute. Each step shows what was found.</p><section class="card">${ph.map((p,ix)=>{const st=ix<S.scan?'done':ix===S.scan?'now':'wait';return `<div class="setrow" style="justify-content:flex-start"><span style="width:24px;height:24px;border-radius:50%;display:grid;place-items:center;flex:none;background:${st==='done'?'var(--okb)':st==='now'?'var(--pale)':'var(--bg)'};color:${st==='done'?'var(--ok)':'var(--blue)'}">${st==='done'?ic('check',14,2.6):st==='now'?'<span class="sk" style="width:10px;height:10px;border-radius:50%"></span>':''}</span><div><div class="${st==='wait'?'mut':'b'}">${p}</div>${st==='done'?`<div class="sm mut">${res[ix]}</div>`:''}</div></div>`}).join('')}</section>${S.scan>=6?`<div style="display:flex;justify-content:flex-end;margin-top:24px"><button class="btn p" data-a="onbGo" data-id="5">Review suggestions ${ic('arrow',16)}</button></div>`:''}`)}
+ if(step===5){const ap=ITEMS.filter(i=>i.fromOnb&&i.rv==='approved').length;
+  h=wrap(`<h1>Review your suggested actions</h1><p class="mut" style="margin:8px 0 20px">Found in 46 interactions. Approve what's right, fix what isn't. Nothing is added without you.</p>${reviewList(pending(),true)}
+  <div style="display:flex;justify-content:space-between;margin-top:24px;align-items:center;gap:12px;flex-wrap:wrap"><button class="btn g" data-a="onbGo" data-id="3">Back</button><span class="sm mut">${ap} approved · ${pending().length} left (you can finish later)</span><button class="btn p" data-a="onbGo" data-id="6" ${ap?'':'disabled'}>Continue with ${ap} approved</button></div>`,880)}
+ if(step===6){const L=ITEMS.filter(live);const top=L.filter(i=>i.owner==='alex'&&i.st!=='done'&&i.due!=null).sort((a,b)=>a.due-b.due||pri[a.pri]-pri[b.pri]).slice(0,3);
+  h=wrap(`<div class="card" style="padding:40px;display:grid;gap:22px"><span class="mark" style="width:44px;height:44px">${ic('check',24,2.6)}</span><h1>Your workspace is ready</h1>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${[[46,'interactions processed'],[ITEMS.filter(i=>i.fromOnb&&i.rv==='approved').length,'suggestions approved'],[L.filter(i=>i.k==='c').length,'commitments found']].map(x=>`<div style="background:var(--bg);border-radius:10px;padding:16px"><div class="num" style="font-size:30px;font-weight:700">${x[0]}</div><div class="sm mut">${x[1]}</div></div>`).join('')}</div>
+  <div><h3 style="margin-bottom:8px">Your next three actions</h3><div class="card">${top.map(i=>`<div class="row" style="cursor:default"><span class="mut">${ic('arrow',16)}</span><div><div class="rt">${esc(i.title)}</div><div class="rm">${esc(acc(i.acc).n)}</div></div>${dueB(i)}</div>`).join('')}</div></div>
+  <button class="btn p" style="justify-self:start" data-a="finish">Go to my workspace ${ic('arrow',16)}</button></div>`)}
+ o.innerHTML=h}
+
+/* ---------- toast ---------- */
+function toast(msg,undo){const box=$('#toasts');while(box.children.length>1)box.firstChild.remove();const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${msg}</span>${undo?'<button>Undo</button>':''}`;$('#toasts').appendChild(t);
+ if(undo)t.querySelector('button').onclick=()=>{undo();t.remove();render()};setTimeout(()=>t.remove(),4500)}
+
+/* ---------- actions ---------- */
+const A={};
+A.go=id=>{S.view=id;if(id==='accounts')S.accId=null;if(id==='interactions')S.intId=null;S.drawer=null;render();$('#main').focus();scrollTo(0,0)};
+A.toggleSide=()=>{S.col=!S.col;renderChrome()};
+A.openItem=id=>{S.drawer={t:'item',id};renderDrawer()};
+A.closeDrawer=()=>{S.drawer=null;renderDrawer()};
+A.openSrc=(id,el)=>{S.drawer={t:'src',id,ev:el.dataset.ev};renderDrawer()};
+A.toggleDone=id=>{const i=byId(id);const was=i.st;i.st=was==='done'?'open':'done';i.hist.push(['Today',i.st==='done'?'Marked complete':'Reopened']);
+ if(i.parent){const p=byId(i.parent);const [d,n]=prog(p);if(d===n&&p.st!=='done'){p.st='done';p.hist.push(['Today','All tasks done, commitment kept']);toast(`Commitment kept: ${esc(p.title)}`)}}
+ render();if(i.st==='done')toast(`Completed "${esc(i.title)}"`,()=>{i.st=was;if(i.parent){const p=byId(i.parent);if(p.st==='done'&&prog(p)[0]<prog(p)[1])p.st='open'}})};
+A.snooze=id=>{const i=byId(id);i.snz=true;render();toast('Snoozed until tomorrow 9:00',()=>{i.snz=false})};
+A.resch=id=>{const i=byId(id);const o=i.due;i.due=(i.due??0)<0?1:(i.due??0)+1;i.hist.push(['Today','Rescheduled to '+fd(i.due)]);render();toast(`Moved to ${fd(i.due)}`,()=>{i.due=o})};
+A.depTask=id=>{const p=byId(id);const pid=p.k==='c'?p.id:p.parent;const n={id:'T'+Date.now(),k:'t',parent:pid,title:'New task',acc:p.acc,owner:me(),due:p.due!=null&&p.due>0?p.due-1:p.due,pri:p.pri,st:'open',src:p.src,rv:pid?'child':'approved',hist:[['Today','Created manually as a dependent task']],cm:[]};ITEMS.push(n);S.drawer={t:'item',id:n.id};render();setTimeout(()=>{const t=$('#drawer h2');if(t){t.contentEditable=true;t.focus();document.execCommand&&document.execCommand('selectAll');t.onblur=()=>{n.title=t.textContent.trim()||'New task';render()}}},60);toast('Task added. Type a title')};
+A.goTasks=id=>{S.view='tasks';S.tF=new Set();S.tTab='mine';if(id==='review')S.tTab='review';else if(id&&id!=='x')S.tF.add(id);render()};
+A.tTab=id=>{S.tTab=id;render()};A.tF=id=>{S.tF.has(id)?S.tF.delete(id):S.tF.add(id);render()};A.clearF=()=>{S.tF=new Set();S.tAcc='';S.tSrc='';S.tQ='';render()};
+A.approve=id=>{const i=byId(id);i.rv='approved';i.hist.push(['Today','Approved by you']);rr();toast(`Added "${esc(i.title)}"`,()=>{i.rv='pending'})};
+A.approveHigh=()=>{const L=pending().filter(i=>i.conf==='High');L.forEach(i=>{i.rv='approved';i.hist.push(['Today','Approved in bulk'])});rr();toast(`Approved ${L.length} high-confidence items`,()=>L.forEach(i=>i.rv='pending'))};
+A.dismiss=id=>{const i=byId(id);i.rv='dismissed';rr();toast('Suggestion dismissed. Copilot will learn from this',()=>{i.rv='pending'})};
+A.merge=id=>{const i=byId(id);const t=byId(i.dupOf);i.rv='merged';t.hist.push(['Today','Merged with CRM task "'+i.title+'"']);rr();toast(`Merged into "${esc(t.title)}"`,()=>{i.rv='pending';t.hist.pop()})};
+A.editSug=id=>{S.editing=S.editing===id?null:id;rr()};
+A.studioNudge=()=>{Object.assign(S.studio,{acc:'abc',type:'nudge',to:'Sarah Lin',v:[0,0,0],shown:true,edited:null,subj:null,saved:false});A.go('studio')};
+A.studioNudgeN=()=>{toast('Northgate drafts aren\'t set up in this prototype. Showing the ABC Bank nudge');A.studioNudge()};
+A.studioType=id=>{const t=TYPES.find(x=>x[0]===id);Object.assign(S.studio,{acc:'abc',type:id,to:t[2],v:[0,0,0],shown:true,edited:null,subj:null,saved:false});A.go('studio')};
+A.studioItem=id=>{const i=byId(id);const c=i.parent||i.id;A.studioType(c==='C2'?'schedule':c==='C3'?'summary':'proposal')};
+A.studioFrom=id=>A.studioType(id==='I4'?'nudge':id==='I2'?'summary':'proposal');A.studioFromI=A.studioFrom;
+A.studioFor=id=>{if(id==='abc')return A.studioType('proposal');S.studio.acc=id;A.go('studio')};
+A.stType=id=>{const t=TYPES.find(x=>x[0]===id);Object.assign(S.studio,{type:id,to:t[2],v:[0,0,0],edited:null,subj:null,saved:false});A.gen()};
+A.stOther=()=>{toast('This prototype drafts for ABC Bank only. Switching to it');A.studioType('proposal')};
+A.gen=()=>{S.studio.busy=true;S.studio.shown=true;S.studio.subj=null;S.studio.saved=false;S.studio.edited=null;render();setTimeout(()=>{S.studio.busy=false;S.studio.v=S.studio.v.map(v=>v);render()},900)};
+A.tone=id=>{S.studio.tone=id;S.studio.edited=null;render()};A.regenP=id=>{S.studio.v[+id]++;render();toast('Paragraph rewritten')};
+A.altSubj=()=>{S.studio.subj=null;S.studio.v[0]++;render()};
+A.editBody=()=>{const d=draftText();S.studio.edited=[d.g,...d.ps,d.close].join('\n\n');render()};A.resetBody=()=>{S.studio.edited=null;render()};
+const bodyText=()=>{if(S.studio.edited!=null)return S.studio.edited;const d=draftText();return [d.g,...d.ps,d.close].join('\n\n')};
+A.preview=()=>{const st=S.studio;modal(`<div class="mh"><h2>Preview</h2><button class="ib" data-a="closeModal" aria-label="Close">${ic('x',20)}</button></div><div class="mb"><div class="sm mut">To: ${esc(st.to)}<br>Subject: <b style="color:var(--navy)">${esc(st.subj??draftText().subj)}</b></div><div class="quote" style="background:#fff;border:1px solid var(--line);white-space:pre-line;font-size:14px">${esc(bodyText())}</div></div><div class="mf"><button class="btn" data-a="closeModal">Close</button><button class="btn p" data-a="sendAsk">Review & send</button></div>`)};
+A.saveDraft=()=>{S.studio.saved=true;render();toast('Draft saved')};
+A.schedule=()=>toast(`Scheduled: ${esc((TIMING[S.studio.to]||'tomorrow 9:00').split('.')[0])} (simulated)`,()=>{});
+A.sendAsk=()=>{const st=S.studio;const rel={proposal:'T3',schedule:'T4',summary:null,nudge:null}[st.type];const p=ACC.flatMap(x=>x.people).find(x=>x.n===st.to);
+ modal(`<div class="mh"><div><h2>Send this email?</h2><p class="sm mut" style="margin-top:4px">Copilot never sends without your approval.</p></div><button class="ib" data-a="closeModal" aria-label="Close">${ic('x',20)}</button></div>
+ <div class="mb"><div class="kv"><span>To</span><span>${esc(st.to)} · ${esc(p?.e||'')}</span><span>Subject</span><span>${esc(st.subj??draftText().subj)}</span><span>Length</span><span>${bodyText().split(/\s+/).length} words</span></div>
+ ${rel&&byId(rel).st!=='done'?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="relc" checked style="width:18px;height:18px;accent-color:var(--blue)"> Mark "${esc(byId(rel).title)}" as complete</label>`:''}
+ <p class="sim">${ic('alert',13)} Simulated: no email leaves this prototype</p></div><div class="mf"><button class="btn" data-a="closeModal">Keep editing</button><button class="btn p" data-a="send" data-id="${rel||''}">${ic('send',16)} Send now</button></div>`)};
+A.send=id=>{const done=id&&$('#relc')?.checked;modal('');const st=S.studio;INT.unshift({id:'I'+Date.now(),ty:'email',acc:st.acc,d:0,t:st.subj??draftText().subj,who:'Alex Morgan → '+st.to,sum:'Sent from Follow-up Studio.',body:[['Alex Morgan',bodyText().slice(0,200)+'…']],dec:[],obj:[],req:[],n:0});
+ if(done){A.toggleDone(id)}if(st.type==='nudge'){const w=WAIT.findIndex(w=>w.who==='Sarah Lin');if(w>-1)WAIT.splice(w,1)}S.studio.shown=false;render();toast('Email sent and logged to Interactions')};
+A.closeModal=()=>modal('');A.modalBg=(id,el,e)=>{if(e.target===el)modal('')};
+A.openQC=()=>{S.qc={text:'',res:null};qcModal()};
+A.qcSample=()=>{S.qc.text='Send the updated proposal to ABC Bank by Friday and arrange a technical demo next week. Ask Jordan to check egress pricing.';qcModal()};
+A.qcVoice=()=>{S.qc.listen=true;qcModal();setTimeout(()=>{S.qc.listen=false;S.qc.text=(S.qc.text?S.qc.text+' ':'')+'Just spoke to Omar at Meridian Trust Bank, need to send him the security questionnaire answers by tomorrow.';qcModal()},1400)};
+A.qcGen=()=>{const t=($('#qct')?.value||'').trim();S.qc.text=t;S.qc.err=null;const r=parse(t);if(!r.length){S.qc.err='Copilot couldn\'t find an action in that. Try describing what needs to happen, for example "Send pricing to ABC Bank by Friday".';return qcModal()}
+ S.qc.busy=true;qcModal();setTimeout(()=>{S.qc.busy=false;S.qc.res=r;qcModal()},800)};
+A.qcBack=()=>{S.qc.res=null;qcModal()};
+const qcAdd=r=>{if(r.ok)return;r.ok=true;ITEMS.push({id:'Q'+Date.now()+Math.random().toString(36).slice(2,5),k:r.k,title:r.title,acc:r.acc,owner:r.owner,due:r.due,dueNote:r.due==null?'No deadline mentioned':r.dn,pri:r.pri,st:'open',src:'manual',rv:'approved',ev:S.qc.text,why:'Created from your Quick Capture note.',hist:[['Today','Created from Quick Capture']],cm:[]})};
+A.qcOk=id=>{qcAdd(S.qc.res[+id]);qcModal();render()};A.qcNo=id=>{S.qc.res.splice(+id,1);if(!S.qc.res.length){modal('');toast('Nothing added')}else qcModal()};
+A.qcAll=()=>{const n=S.qc.res.filter(r=>!r.ok).length;S.qc.res.forEach(qcAdd);modal('');render();if(n)toast(`${n} item${n>1?'s':''} added to your workspace`)};
+A.reorg=()=>{S.view='copilot';ask("Reorganise today's priorities")};
+A.pinOrder=()=>toast("Today's focus updated");
+A.ask=id=>ask(id);
+A.newChat=()=>{S.chat=[];render()};
+A.chatTask=q=>{ITEMS.push({id:'Q'+Date.now(),k:'t',title:'Follow up: '+q.replace(/[?.]$/,''),acc:'abc',owner:me(),due:1,pri:'Medium',st:'open',src:'manual',rv:'approved',hist:[['Today','Created from a Copilot answer']],cm:[]});renderChrome();toast('Task created for tomorrow')};
+A.voice=()=>{$('#askq').value='What did I promise ABC Bank?';toast('Voice input is simulated in this prototype')};
+A.openAcc=id=>{S.view='accounts';S.accId=id;S.accTab='overview';S.drawer=null;render();scrollTo(0,0)};
+A.accBack=()=>{S.accId=null;render()};A.accTab=id=>{S.accTab=id;render()};A.person=id=>{S.sel=S.sel==='p'+id?null:'p'+id;render()};
+A.briefing=id=>{const a=acc(id);const oc=ITEMS.filter(i=>live(i)&&i.k==='c'&&i.acc===id&&i.st!=='done');
+ modal(`<div class="mh"><div style="display:flex;gap:8px;align-items:center">${AI(12)}<h2>Pre-meeting briefing: ${esc(a.n)}</h2></div><button class="ib" data-a="closeModal" aria-label="Close">${ic('x',20)}</button></div>
+ <div class="mb"><div><span class="lbl">Where things stand</span><p>${esc(a.sum)}</p></div>
+ <div><span class="lbl">Open promises (${oc.length})</span><ul style="margin:0;padding-left:18px">${oc.map(c=>`<li>${esc(c.title)}: ${c.due==null?'no date':c.due<0?`<b style="color:var(--crit)">${-c.due} days overdue</b>`:fd(c.due)}</li>`).join('')}</ul></div>
+ ${a.mem.length?`<div><span class="lbl">Likely topics</span><ul style="margin:0;padding-left:18px">${a.mem.filter(m=>m.v).slice(0,3).map(m=>`<li>${esc(m.t)}</li>`).join('')}</ul></div>`:''}
+ <div><span class="lbl">Who you'll meet</span>${a.people.slice(0,3).map(p=>`<div class="sm">${esc(p.n)}, ${esc(p.r)}${p.t?` · <span class="mut">${esc(p.t)}</span>`:''}</div>`).join('')}</div>
+ <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="sm mut">Sources</span>${INT.filter(i=>i.acc===id).slice(0,3).map(i=>srcChip(i.id)).join('')}</div></div>
+ <div class="mf"><button class="btn" data-a="closeModal">Close</button></div>`)};
+A.openInt=id=>{S.view='interactions';S.intId=id;S.sel=null;S.drawer=null;render();scrollTo(0,0)};A.intBack=()=>{S.intId=null;render()};
+A.iF=id=>{S.iF=id;render()};
+A.pickSent=id=>{const k=S.intId+id;S.sel=S.sel===k?null:k;render()};
+A.sentTo=k=>{const n=intr(S.intId);const ix=+S.sel.slice(n.id.length);const line=n.body[ix][1];
+ const it={id:'X'+Date.now(),k,title:(()=>{let x=line.split(/(?<=[.?!])\s+/).filter(z=>z.split(' ').length>3).pop()||line;x=x.replace(/^(I'll|I will|I can|Please|Could you|Yes, I will|Someone on our side will|It would also help to)\s*/i,'').replace(/[.?]$/,'');if(x.length>72)x=x.slice(0,x.lastIndexOf(' ',70))+'…';return x.replace(/^./,c=>c.toUpperCase())})(),acc:n.acc,owner:me(),due:null,dueNote:'No deadline mentioned',pri:'Medium',st:'open',src:n.id,rv:'approved',ev:line,why:'Created by you from a selected sentence.',hist:[['Today','Created from selected text in '+n.t]],cm:[]};
+ ITEMS.push(it);n.n++;S.sel=null;render();toast(`${k==='c'?'Commitment':'Task'} created with evidence attached`);A.openItem(it.id)};
+A.markIrr=id=>{const n=intr(id);n.irr=!n.irr;render();toast(n.irr?'Marked as irrelevant. It won\'t create actions':'Marked as relevant',()=>{n.irr=!n.irr})};
+A.linkAcc=()=>toast('Linked to ABC Bank (already matched)');A.correct=()=>toast('Edit mode for summaries is simulated in this prototype');A.extract=()=>toast('Re-scanned: no new actions found');
+A.dismissAlert=id=>{S.dismissed.push(id);render();toast('Alert marked as reviewed',()=>S.dismissed.pop())};
+A.mgrComment=id=>{if(id){const i=byId(id);i.cm.push('Can we get this out today? Let me know if you need help.');A.openItem(id)}toast('Comment added')};
+A.tmF=id=>{S.tmF=S.tmF===id?'':id;render()};
+A.openNote=id=>{const n=NOTE.find(x=>x.id===id);n.read=true;if(n.studio)return A.studioNudge();if(n.it)return (render(),A.openItem(n.it));A.openAcc(n.acc)};
+A.noteRead=id=>{const n=NOTE.find(x=>x.id===id);n.read=!n.read;render()};
+A.noteSnz=id=>{const n=NOTE.find(x=>x.id===id);n.snz=true;render();toast('Snoozed until tomorrow 9:00',()=>{n.snz=false})};
+A.readAll=()=>{NOTE.forEach(n=>n.read=true);render()};A.unsnzAll=()=>{NOTE.forEach(n=>n.snz=false);render()};
+A.goSet=id=>{S.view='settings';S.stTab=id;render()};A.stTab=id=>{S.stTab=id;render()};
+A.tog=id=>{const [o,k]=id.split('.');if(o==='auto'&&k==='autoSend'&&!S.auto.autoSend){return modal(`<div class="mh"><h2>Allow automatic sending?</h2><button class="ib" data-a="closeModal" aria-label="Close">${ic('x',20)}</button></div><div class="mb"><div class="alert wa">${ic('alert',16)}<span>Copilot would send some follow-ups to customers without showing them to you first.</span></div><p class="sm">Only drafts you've marked as templates would be sent, and each one is logged. Most teams leave this off.</p></div><div class="mf"><button class="btn p" data-a="closeModal">Keep it off</button><button class="btn d" data-a="autoSendOn">Turn on</button></div>`)}
+ S[o][k]=!S[o][k];render();toast('Preference saved',()=>{S[o][k]=!S[o][k]})};
+A.autoSendOn=()=>{S.auto.autoSend=true;modal('');render();toast('Automatic sending is on')};
+A.toastSave=()=>toast('Profile saved');
+A.conn=id=>{S.int[id]='busy';rr();setTimeout(()=>{S.int[id]='on';if(id==='mail')S.discMail=false;rr();toast(`${INTEG.find(g=>g.id===id).n} connected (simulated)`)},1100)};
+A.disc=id=>{S.int[id]='off';if(id==='mail')S.discMail=true;rr();toast(`${INTEG.find(g=>g.id===id).n} disconnected`,()=>{S.int[id]='on';if(id==='mail')S.discMail=false})};
+A.reconnect=id=>{A.conn(id)};
+A.profileMenu=()=>modal(`<div class="mh"><div style="display:flex;gap:10px;align-items:center"><span class="av">${ini(me())}</span><div><h2 style="font-size:17px">${PPL[me()].n}</h2><p class="sm mut">${PPL[me()].r}</p></div></div><button class="ib" data-a="closeModal" aria-label="Close">${ic('x',20)}</button></div><div class="mb"><span class="lbl">View the prototype as</span>${[['ae','Account Executive (Alex Morgan)'],['mgr','Sales Manager (Maya Chen): adds Team Overview']].map(r=>`<button class="btn" style="justify-content:flex-start;${S.role===r[0]?'background:var(--pale);border-color:#C7D2FE':''}" data-a="role" data-id="${r[0]}">${S.role===r[0]?ic('check',16,2.2):''} ${r[1]}</button>`).join('')}</div>`);
+A.role=id=>{S.role=id;modal('');if(id==='mgr')S.view='team';else if(S.view==='team')S.view='home';render();toast(id==='mgr'?'Viewing as Sales Manager':'Viewing as Account Executive')};
+A.restart=()=>{S.onb=0;renderOnb()};
+/* onboarding actions */
+A.onbGo=id=>{S.onb=+id;renderOnb();scrollTo(0,0)};
+A.range=id=>{S.data.range=+id;renderOnb()};
+A.scan=()=>{S.onb=4;S.scan=0;renderOnb();const tick=()=>{S.scan++;renderOnb();if(S.scan<6)setTimeout(tick,750)};setTimeout(tick,750)};
+A.demo=()=>{Object.keys(S.int).forEach(k=>S.int[k]='on');['C1','C2','C3','C5'].forEach(id=>byId(id).rv='approved');byId('T13').rv='merged';A.finish()};
+A.finish=()=>{S.onb=null;S.onbDone=true;renderOnb();A.go('home')};
+const rr=()=>{if(S.onb!=null)renderOnb();render()};
+ITEMS.filter(i=>i.rv==='pending').forEach(i=>i.fromOnb=true);
+
+/* ---------- copilot ask ---------- */
+function ask(q){if(!q)return;S.view='copilot';S.chat.push({u:q});const m={load:true,q};S.chat.push(m);render();
+ setTimeout(()=>{delete m.load;m.a=answer(q);render();const log=$('#chatlog');const last=log?.lastElementChild;if(last){last.style.opacity=0;last.style.transition='opacity .4s';requestAnimationFrame(()=>last.style.opacity=1);last.scrollIntoView({block:'nearest',behavior:'smooth'})}},700)}
+
+/* ---------- render ---------- */
+function render(){renderChrome();$('#main').innerHTML=(V[S.view]||V.home)();if(S.drawer)renderDrawer();
+ const f=$('#askf');if(f)f.onsubmit=e=>{e.preventDefault();const v=$('#askq').value.trim();if(v)ask(v)}}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;
+ if(el.tagName==='A')e.preventDefault();
+ const inner=e.target.closest('button,input,select,a,label');if(inner&&inner!==el&&el.classList.contains('row')&&!inner.dataset.a)return;
+ const a=el.dataset.a;if(A[a]){e.stopPropagation();A[a](el.dataset.id,el,e)}});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-c]');if(!el)return;const c=el.dataset.c,id=el.dataset.id,v=el.value;
+ if(c==='tAcc'||c==='tSrc'){S[c]=v;render()}
+ if(c==='iAcc'||c==='iSort'){S[c]=v;render()}
+ if(c==='tmF'){S.tmF=v;render()}
+ if(c==='pickOwner'){byId(id).owner=v||null;rr()}
+ if(c==='pickAcc'){byId(id).acc=v||null;rr()}
+ if(c==='editTitle'){byId(id).title=v}
+ if(c==='setDate'){const i=byId(id);if(v){i.due=Math.round((new Date(v+'T00:00')-T0)/864e5);i.dueNote=null;i.hist.push(['Today','Deadline set to '+fd(i.due)]);rr();toast('Deadline updated')}}
+ if(c==='dOwner'){const i=byId(id);const o=i.owner;i.owner=v;i.hist.push(['Today','Owner changed to '+PPL[v].n]);render();toast(`Assigned to ${PPL[v].n}`,()=>{i.owner=o})}
+ if(c==='reassign'&&v){const i=byId(id);const o=i.owner;i.owner=v;if(i.rv==='pending')i.rv='approved';i.hist.push(['Today','Reassigned by Maya Chen to '+PPL[v].n]);render();toast(`Reassigned to ${PPL[v].n}`,()=>{i.owner=o})}
+ if(c==='stAcc'){S.studio.acc=v;S.studio.shown=v==='abc';render()}
+ if(c==='stSubj'){S.studio.subj=v}if(c==='stBody'){S.studio.edited=v}
+ if(c==='dat'){S.data[id]=el.checked}
+ if(c==='esc'){S.auto.escalate=v;toast('Escalation rule saved')}
+ if(c==='qcT'){S.qc.res[+id].title=v}
+ if(c==='qcFile'){const f=el.files[0];if(f){f.text().then(t=>{S.qc.text=t.slice(0,4000);qcModal();toast(`Loaded ${esc(f.name)}`)})}}
+});
+document.addEventListener('input',e=>{const el=e.target;const c=el.dataset?.c;
+ if(c==='tQ'||c==='iQ'){S[c]=el.value;const pos=el.selectionStart;render();const n=$(`[data-c="${c}"]`);n.focus();n.setSelectionRange(pos,pos)}
+ if(el.id==='q')search(el.value)});
+document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.f==='comment'){e.preventDefault();const v=f.c.value.trim();if(v){byId(f.dataset.id).cm.push(v);renderDrawer();toast('Comment added')}}
+ if(f.dataset.f==='profile'){e.preventDefault();A.onbGo(2)}});
+function search(q){const r=$('#sres');q=q.trim().toLowerCase();if(!q){r.hidden=true;return}
+ const a=ACC.filter(x=>x.n.toLowerCase().includes(q)).slice(0,4),t=ITEMS.filter(i=>live(i)&&i.title.toLowerCase().includes(q)).slice(0,5),n=INT.filter(i=>(i.t+i.sum).toLowerCase().includes(q)).slice(0,4);
+ r.innerHTML=(a.length?`<h4>Accounts</h4>${a.map(x=>`<button data-a="openAcc" data-id="${x.id}">${ic('acc',16)}${esc(x.n)}</button>`).join('')}`:'')+(t.length?`<h4>Tasks & commitments</h4>${t.map(x=>`<button data-a="openItem" data-id="${x.id}">${ic(x.k==='c'?'flag':'tasks',16)}<span>${esc(x.title)}<br><span class="sm mut">${esc(acc(x.acc)?.n||'')}</span></span></button>`).join('')}`:'')+(n.length?`<h4>Interactions</h4>${n.map(x=>`<button data-a="openInt" data-id="${x.id}">${ic(tyIc[x.ty],16)}${esc(x.t)}</button>`).join('')}`:'')||'<p class="mut sm" style="padding:10px">No results. Try an account name like "ABC".</p>';r.hidden=false}
+document.addEventListener('click',e=>{if(!e.target.closest('.srch'))$('#sres').hidden=true;else if(e.target.closest('#sres button')){$('#sres').hidden=true;$('#q').value=''}},true);
+document.addEventListener('keydown',e=>{const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.activeElement.isContentEditable;
+ if(e.key==='Escape'){if($('#modal').innerHTML)return modal('');if(S.drawer)return A.closeDrawer();$('#sres').hidden=true}
+ if(typing||S.onb!=null||e.metaKey||e.ctrlKey)return;
+ if(e.key==='/'){e.preventDefault();$('#q').focus()}
+ if(e.key==='n'||e.key==='N'){e.preventDefault();A.openQC()}});
+
+render();renderOnb();
+}
+</script>
+</body>
+</html>
